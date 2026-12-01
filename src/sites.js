@@ -46,7 +46,23 @@ const SITES = {
     isListing: (u) => /^\/catalogue\/page-\d+\.html$/.test(u.pathname),
     isDocument: (u) => /^\/catalogue\/(?!category\/)[^/]+\/index\.html$/.test(u.pathname),
   },
+
+  // Local fake site (npm run demo-server) used only to demonstrate failures and versioning.
+  // Not crawled unless asked for explicitly: npm run crawl -- --sites demo
+  demo: {
+    name: 'demo',
+    host: 'localhost',
+    demoOnly: true,
+    startUrls: [`http://localhost:${process.env.DEMO_PORT || 4000}/`],
+    isListing: (u) => u.pathname === '/',
+    isDocument: (u) => u.pathname !== '/' && u.pathname !== '/robots.txt',
+  },
 };
+
+// The real sites crawled by default.
+const DEFAULT_SITES = Object.values(SITES)
+  .filter((s) => !s.demoOnly)
+  .map((s) => s.name);
 
 // Which of our sites does this URL belong to? (null = not one of ours -> never crawled)
 function siteForUrl(url) {
@@ -72,4 +88,4 @@ function isListingUrl(url) {
   return !!site && site.isListing(new URL(url));
 }
 
-module.exports = { SITES, siteForUrl, shouldFollow, isDocumentUrl, isListingUrl };
+module.exports = { SITES, DEFAULT_SITES, siteForUrl, shouldFollow, isDocumentUrl, isListingUrl };

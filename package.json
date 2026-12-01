@@ -7,6 +7,7 @@
     "db:create": "node scripts/create-db.js",
     "db:setup": "node scripts/setup-db.js",
     "crawl": "node scripts/crawl.js",
+    "demo-server": "node scripts/demo-server.js",
     "test": "node --test"
   },
   "keywords": [],

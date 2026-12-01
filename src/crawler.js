@@ -11,8 +11,9 @@ const { fetchPage } = require('./fetcher');
 const { RobotsChecker } = require('./robots');
 const { RateLimiter } = require('./rateLimiter');
 const { extractLinks } = require('./links');
-const { SITES, siteForUrl, shouldFollow, isListingUrl } = require('./sites');
+const { SITES, DEFAULT_SITES, siteForUrl, shouldFollow, isListingUrl } = require('./sites');
 const { normalizeUrl } = require('./url');
+const { fetchWithRetry } = require('./retry');
 
 const robots = new RobotsChecker();
 const limiter = new RateLimiter({ defaultDelayMs: config.requestDelayMs });
@@ -21,7 +22,7 @@ const limiter = new RateLimiter({ defaultDelayMs: config.requestDelayMs });
 
 async function startCrawl({
   mode = 'full',
-  sites = Object.keys(SITES),
+  sites = DEFAULT_SITES,
   maxPages = config.maxPages,
   maxDepth = config.maxDepth,
 } = {}) {
@@ -69,7 +70,7 @@ async function enqueue(db, crawlId, site, items) {
 // Fetch one page, store it, and queue the new links found on it.
 // Everything is saved in ONE database transaction: either all of it is saved, or
 // none of it (if we crash halfway). Running it twice gives the same result.
-async function processUrl(page, crawl) {
+async function processUrl(page, crawl, log = console.log) {
   const { url } = page;
 
   if (!(await robots.isAllowed(url))) {
@@ -79,7 +80,13 @@ async function processUrl(page, crawl) {
 
   const crawlDelayMs = (await robots.crawlDelaySeconds(url)) * 1000;
   await limiter.wait(url, Math.max(config.requestDelayMs, crawlDelayMs));
-  const res = await fetchPage(url);
+  // Try up to N times; throws FetchFailedError if every try fails.
+  const res = await fetchWithRetry(url, fetchPage, {
+    maxAttempts: config.maxAttempts,
+    baseDelayMs: config.retryBaseDelayMs,
+    onRetry: ({ attempt, error, waitMs }) =>
+      log(`[${page.site}] try ${attempt} failed (${error}) ${url} -> retrying in ${waitMs / 1000}s`),
+  });
 
   const client = await pool.connect();
   try {
@@ -91,6 +98,8 @@ async function processUrl(page, crawl) {
        WHERE id = $1`,
       [page.id, res.status, res.html, removed]
     );
+    // It worked this time, so it is no longer a failed URL.
+    await client.query(`DELETE FROM failed_urls WHERE url = $1`, [url]);
 
     let newLinks = 0;
     if (res.status >= 200 && res.status < 300 && res.contentType.includes('html')) {
@@ -151,14 +160,37 @@ async function crawlSite(crawl, site, shouldStop, log) {
     const page = rows[0];
 
     try {
-      const result = await processUrl(page, crawl);
+      const result = await processUrl(page, crawl, log);
       log(`[${site}] ${count + 1}/${crawl.max_pages} ${result.outcome} ${result.status ?? ''} ${page.url} (+${result.newLinks} new)`);
     } catch (err) {
-      // Temporary handling; step 5 adds retries and the failed_urls table.
-      await pool.query(`UPDATE pages SET status = 'failed' WHERE id = $1`, [page.id]);
-      await pool.query(`UPDATE crawls SET errors = errors + 1 WHERE id = $1`, [crawl.id]);
-      log(`[${site}] FAILED ${page.url}: ${err.message}`);
+      // All tries failed: write it down in failed_urls, then carry on with the next page.
+      await recordFailure(page, crawl, err);
+      log(`[${site}] ${count + 1}/${crawl.max_pages} FAILED after ${err.attempts || 1} tries: ${page.url} (${err.message})`);
     }
+  }
+}
+
+// Saves a URL that kept failing. Upsert on the URL, so it is never listed twice.
+async function recordFailure(page, crawl, err) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `INSERT INTO failed_urls (url, site, last_error, attempts, crawl_id, failed_at)
+       VALUES ($1, $2, $3, $4, $5, now())
+       ON CONFLICT (url) DO UPDATE
+         SET last_error = EXCLUDED.last_error, attempts = EXCLUDED.attempts,
+             crawl_id = EXCLUDED.crawl_id, failed_at = now()`,
+      [page.url, page.site, err.message, err.attempts || 1, crawl.id]
+    );
+    await client.query(`UPDATE pages SET status = 'failed' WHERE id = $1`, [page.id]);
+    await client.query(`UPDATE crawls SET errors = errors + 1 WHERE id = $1`, [crawl.id]);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
   }
 }
 
