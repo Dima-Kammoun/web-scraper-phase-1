@@ -5,7 +5,8 @@
   "main": "src/index.js",
   "scripts": {
     "db:create": "node scripts/create-db.js",
-    "db:setup": "node scripts/setup-db.js"
+    "db:setup": "node scripts/setup-db.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
