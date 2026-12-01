@@ -1,0 +1,190 @@
+// The crawler: a to-do list robot.
+// The to-do list (the "frontier") lives in the `pages` table, so a crash never loses it.
+//
+//   page status:  queued  -> waiting on the to-do list
+//                 done    -> visited
+//                 failed  -> kept failing after all retries
+//                 blocked -> robots.txt says no
+const pool = require('./db');
+const config = require('./config');
+const { fetchPage } = require('./fetcher');
+const { RobotsChecker } = require('./robots');
+const { RateLimiter } = require('./rateLimiter');
+const { extractLinks } = require('./links');
+const { SITES, siteForUrl, shouldFollow, isListingUrl } = require('./sites');
+const { normalizeUrl } = require('./url');
+
+const robots = new RobotsChecker();
+const limiter = new RateLimiter({ defaultDelayMs: config.requestDelayMs });
+
+// ---------- Starting a crawl ----------
+
+async function startCrawl({
+  mode = 'full',
+  sites = Object.keys(SITES),
+  maxPages = config.maxPages,
+  maxDepth = config.maxDepth,
+} = {}) {
+  for (const name of sites) if (!SITES[name]) throw new Error(`Unknown site: ${name}`);
+
+  const {
+    rows: [crawl],
+  } = await pool.query(
+    `INSERT INTO crawls (mode, sites, max_pages, max_depth) VALUES ($1, $2, $3, $4) RETURNING *`,
+    [mode, sites, maxPages, maxDepth]
+  );
+
+  for (const name of sites) {
+    if (mode === 'incremental') {
+      // Re-visit every page we already know for this site.
+      await pool.query(
+        `UPDATE pages SET status = 'queued', crawl_id = $1 WHERE site = $2 AND status <> 'blocked'`,
+        [crawl.id, name]
+      );
+    }
+    const startUrls = SITES[name].startUrls.map((u) => normalizeUrl(u));
+    await enqueue(pool, crawl.id, name, startUrls.map((url) => ({ url, depth: 0 })));
+  }
+  return crawl;
+}
+
+// Add URLs to the to-do list. Safe to repeat: a URL already queued or visited
+// in THIS crawl is left alone (the UNIQUE url column is our "seen" set).
+async function enqueue(db, crawlId, site, items) {
+  const unique = [...new Map(items.map((i) => [i.url, i])).values()];
+  if (unique.length === 0) return 0;
+  const { rowCount } = await db.query(
+    `INSERT INTO pages (url, site, depth, crawl_id)
+     SELECT u, $2, d, $1 FROM unnest($3::text[], $4::int[]) AS t(u, d)
+     ON CONFLICT (url) DO UPDATE
+       SET status = 'queued', crawl_id = EXCLUDED.crawl_id, depth = EXCLUDED.depth
+       WHERE pages.crawl_id IS DISTINCT FROM EXCLUDED.crawl_id AND pages.status <> 'blocked'`,
+    [crawlId, site, unique.map((i) => i.url), unique.map((i) => i.depth)]
+  );
+  return rowCount;
+}
+
+// ---------- Processing one URL ----------
+
+// Fetch one page, store it, and queue the new links found on it.
+// Everything is saved in ONE database transaction: either all of it is saved, or
+// none of it (if we crash halfway). Running it twice gives the same result.
+async function processUrl(page, crawl) {
+  const { url } = page;
+
+  if (!(await robots.isAllowed(url))) {
+    await pool.query(`UPDATE pages SET status = 'blocked' WHERE id = $1`, [page.id]);
+    return { outcome: 'blocked', newLinks: 0 };
+  }
+
+  const crawlDelayMs = (await robots.crawlDelaySeconds(url)) * 1000;
+  await limiter.wait(url, Math.max(config.requestDelayMs, crawlDelayMs));
+  const res = await fetchPage(url);
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const removed = res.status === 404 || res.status === 410; // page disappeared
+    await client.query(
+      `UPDATE pages SET status = 'done', http_status = $2, raw_html = $3, fetched_at = now(), removed = $4
+       WHERE id = $1`,
+      [page.id, res.status, res.html, removed]
+    );
+
+    let newLinks = 0;
+    if (res.status >= 200 && res.status < 300 && res.contentType.includes('html')) {
+      const links = extractLinks(res.html, url);
+
+      // Store every link on the page (source page, target URL, link text).
+      await client.query(`DELETE FROM links WHERE source_page_id = $1`, [page.id]);
+      await client.query(
+        `INSERT INTO links (source_page_id, target_url, link_text)
+         SELECT $1, u, t FROM unnest($2::text[], $3::text[]) AS x(u, t)
+         ON CONFLICT DO NOTHING`,
+        [page.id, links.map((l) => l.url), links.map((l) => l.text)]
+      );
+
+      // Queue the links worth following: same site, a book or list page, not too deep.
+      const toQueue = [];
+      for (const link of links) {
+        const site = siteForUrl(link.url);
+        if (!site || site.name !== page.site || !shouldFollow(link.url)) continue;
+        // "Next list page" is a sibling of the current list page, not one level deeper.
+        const depth = isListingUrl(url) && isListingUrl(link.url) ? page.depth : page.depth + 1;
+        if (depth <= crawl.max_depth) toQueue.push({ url: link.url, depth });
+      }
+      newLinks = await enqueue(client, crawl.id, page.site, toQueue);
+    }
+
+    await client.query(`UPDATE crawls SET pages_fetched = pages_fetched + 1 WHERE id = $1`, [crawl.id]);
+    await client.query('COMMIT');
+    return { outcome: removed ? 'removed' : 'done', status: res.status, newLinks };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// ---------- Running a crawl ----------
+
+// Works through the to-do list of one site until it is empty or the page limit is reached.
+async function crawlSite(crawl, site, shouldStop, log) {
+  while (!shouldStop()) {
+    const {
+      rows: [{ count }],
+    } = await pool.query(
+      `SELECT count(*)::int AS count FROM pages WHERE crawl_id = $1 AND site = $2 AND status <> 'queued'`,
+      [crawl.id, site]
+    );
+    if (count >= crawl.max_pages) break; // page-count limit
+
+    // Book pages (deeper) first, then the next list page.
+    const { rows } = await pool.query(
+      `SELECT * FROM pages WHERE crawl_id = $1 AND site = $2 AND status = 'queued'
+       ORDER BY depth DESC, id LIMIT 1`,
+      [crawl.id, site]
+    );
+    if (rows.length === 0) break; // to-do list empty
+    const page = rows[0];
+
+    try {
+      const result = await processUrl(page, crawl);
+      log(`[${site}] ${count + 1}/${crawl.max_pages} ${result.outcome} ${result.status ?? ''} ${page.url} (+${result.newLinks} new)`);
+    } catch (err) {
+      // Temporary handling; step 5 adds retries and the failed_urls table.
+      await pool.query(`UPDATE pages SET status = 'failed' WHERE id = $1`, [page.id]);
+      await pool.query(`UPDATE crawls SET errors = errors + 1 WHERE id = $1`, [crawl.id]);
+      log(`[${site}] FAILED ${page.url}: ${err.message}`);
+    }
+  }
+}
+
+// Runs (or resumes) a crawl. All sites run side by side; each site has its own speed limit.
+async function runCrawl(crawlId, { shouldStop = () => false, log = console.log } = {}) {
+  const {
+    rows: [crawl],
+  } = await pool.query(`UPDATE crawls SET status = 'running' WHERE id = $1 RETURNING *`, [crawlId]);
+  if (!crawl) throw new Error(`Crawl ${crawlId} not found`);
+
+  await Promise.all(crawl.sites.map((site) => crawlSite(crawl, site, shouldStop, log)));
+
+  const finalStatus = shouldStop() ? 'stopped' : 'finished';
+  await pool.query(
+    `UPDATE crawls SET status = $2, finished_at = CASE WHEN $2 = 'finished' THEN now() END WHERE id = $1`,
+    [crawlId, finalStatus]
+  );
+  return finalStatus;
+}
+
+// The most recent crawl that did not finish (stopped with Ctrl+C, or crashed).
+async function findUnfinishedCrawl() {
+  const { rows } = await pool.query(
+    `SELECT * FROM crawls WHERE status IN ('running', 'stopped') ORDER BY id DESC LIMIT 1`
+  );
+  return rows[0] || null;
+}
+
+module.exports = { startCrawl, runCrawl, processUrl, findUnfinishedCrawl, enqueue };
