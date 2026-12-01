@@ -1,0 +1,17 @@
+{
+  "name": "web-scraper-phase-1",
+  "version": "1.0.0",
+  "description": "Crawler that extracts, cleans, versions and serves data from static websites",
+  "main": "src/index.js",
+  "scripts": {
+    "db:create": "node scripts/create-db.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
+  }
+}
