@@ -1,0 +1,104 @@
+-- Database tables for the web scraper.
+-- "IF NOT EXISTS" means running this file twice is safe: nothing is created twice.
+
+-- 1. crawls: one row each time we start a crawl.
+CREATE TABLE IF NOT EXISTS crawls (
+  id              SERIAL PRIMARY KEY,
+  mode            TEXT NOT NULL CHECK (mode IN ('full', 'incremental')),
+  sites           TEXT[] NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'running'
+                  CHECK (status IN ('running', 'finished', 'stopped', 'failed')),
+  max_pages       INT NOT NULL,
+  max_depth       INT NOT NULL,
+  pages_fetched   INT NOT NULL DEFAULT 0,
+  pages_changed   INT NOT NULL DEFAULT 0,
+  pages_unchanged INT NOT NULL DEFAULT 0,
+  errors          INT NOT NULL DEFAULT 0,
+  started_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at     TIMESTAMPTZ
+);
+
+-- 2. pages: every URL we know about.
+--    It is our "seen" list AND our to-do list (frontier) AND the raw HTML store.
+CREATE TABLE IF NOT EXISTS pages (
+  id            SERIAL PRIMARY KEY,
+  url           TEXT NOT NULL UNIQUE,          -- normalized URL, never stored twice
+  site          TEXT NOT NULL,
+  depth         INT NOT NULL DEFAULT 0,
+  status        TEXT NOT NULL DEFAULT 'queued'
+                CHECK (status IN ('queued', 'done', 'failed', 'blocked')),
+  crawl_id      INT REFERENCES crawls(id),     -- the crawl that last queued it
+  http_status   INT,
+  raw_html      TEXT,
+  fetched_at    TIMESTAMPTZ,
+  content_hash  TEXT,
+  removed       BOOLEAN NOT NULL DEFAULT false, -- page disappeared (404/410)
+  discovered_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status, site);
+
+-- 3. documents: the cleaned, latest version of each page.
+CREATE TABLE IF NOT EXISTS documents (
+  id            SERIAL PRIMARY KEY,
+  page_id       INT NOT NULL UNIQUE REFERENCES pages(id),
+  url           TEXT NOT NULL,
+  site          TEXT NOT NULL,
+  title         TEXT NOT NULL,
+  blocks        JSONB NOT NULL,                -- headings, paragraphs, lists, tables in order
+  fields        JSONB NOT NULL DEFAULT '{}',   -- site-specific: price, author, ...
+  body_text     TEXT NOT NULL DEFAULT '',      -- plain text, used only for search
+  content_hash  TEXT NOT NULL,
+  version       INT NOT NULL DEFAULT 1,
+  crawled_at    TIMESTAMPTZ NOT NULL,
+  removed       BOOLEAN NOT NULL DEFAULT false,
+  search_vector TSVECTOR GENERATED ALWAYS AS (
+                  setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
+                  setweight(to_tsvector('english', coalesce(body_text, '')), 'B')
+                ) STORED
+);
+CREATE INDEX IF NOT EXISTS documents_search_idx ON documents USING GIN (search_vector);
+CREATE INDEX IF NOT EXISTS documents_site_idx ON documents (site);
+
+-- 4. document_versions: every version ever seen (old ones are kept forever).
+CREATE TABLE IF NOT EXISTS document_versions (
+  id           SERIAL PRIMARY KEY,
+  document_id  INT NOT NULL REFERENCES documents(id),
+  version      INT NOT NULL,
+  title        TEXT NOT NULL,
+  blocks       JSONB NOT NULL,
+  fields       JSONB NOT NULL DEFAULT '{}',
+  content_hash TEXT NOT NULL,
+  crawled_at   TIMESTAMPTZ NOT NULL,
+  UNIQUE (document_id, version)
+);
+
+-- 5. doc_tables: HTML tables stored as rows and columns.
+CREATE TABLE IF NOT EXISTS doc_tables (
+  id          SERIAL PRIMARY KEY,
+  document_id INT NOT NULL REFERENCES documents(id),
+  version     INT NOT NULL,
+  table_index INT NOT NULL,       -- 0 = first table on the page, 1 = second, ...
+  headers     JSONB NOT NULL,     -- ["Section", "Reader", "Time"]
+  rows        JSONB NOT NULL,     -- [["1", "Alice", "10:00"], ["2", "Bob", "12:30"]]
+  UNIQUE (document_id, version, table_index)
+);
+
+-- 6. links: every link found on a page.
+CREATE TABLE IF NOT EXISTS links (
+  id             SERIAL PRIMARY KEY,
+  source_page_id INT NOT NULL REFERENCES pages(id),
+  target_url     TEXT NOT NULL,
+  link_text      TEXT NOT NULL DEFAULT '',
+  UNIQUE (source_page_id, target_url, link_text)
+);
+
+-- 7. failed_urls: URLs that kept failing after all retries.
+CREATE TABLE IF NOT EXISTS failed_urls (
+  id         SERIAL PRIMARY KEY,
+  url        TEXT NOT NULL UNIQUE,
+  site       TEXT NOT NULL,
+  last_error TEXT NOT NULL,
+  attempts   INT NOT NULL,
+  crawl_id   INT REFERENCES crawls(id),
+  failed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
