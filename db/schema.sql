@@ -109,3 +109,13 @@ ALTER TABLE pages  ADD COLUMN IF NOT EXISTS reject_reason TEXT;
 --    How many pages in a crawl failed the quality check.
 ALTER TABLE crawls ADD COLUMN IF NOT EXISTS pages_rejected INT NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS document_versions_doc_idx ON document_versions (document_id);
+
+-- 9. users: who can log in to the API and web UI.
+--    The password is never stored as-is, only a scrambled version (a "hash" with a random "salt").
+CREATE TABLE IF NOT EXISTS users (
+  id            SERIAL PRIMARY KEY,
+  username      TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL CHECK (role IN ('admin', 'viewer')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);

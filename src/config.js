@@ -15,4 +15,14 @@ module.exports = {
   retryBaseDelayMs: num('RETRY_BASE_DELAY_MS', 1000), // first retry wait; doubles each time
   maxPages: num('MAX_PAGES', 150), // page limit per site per crawl
   maxDepth: num('MAX_DEPTH', 3), // how many clicks away from the start page
+
+  // ---- API ----
+  port: num('PORT', 3000), // the API runs at http://localhost:3000
+  jwtSecret: process.env.JWT_SECRET, // secret word used to sign login tickets
+  // The first two accounts, created in the `users` table by "npm run db:setup".
+  // After that, logins are checked against the database (see src/users.js).
+  initialUsers: [
+    { username: process.env.ADMIN_USERNAME || 'admin', password: process.env.ADMIN_PASSWORD, role: 'admin' },
+    { username: process.env.VIEWER_USERNAME || 'viewer', password: process.env.VIEWER_PASSWORD, role: 'viewer' },
+  ],
 };
