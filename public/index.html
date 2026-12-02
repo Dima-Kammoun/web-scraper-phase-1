@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- The skeleton of the web page. app.js fills <main id="view"> with one screen at a time. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Reading Room</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='7' width='5' height='20' rx='1' fill='%23b8893b'/%3E%3Crect x='9' y='4' width='5' height='23' rx='1' fill='%237a2e3a'/%3E%3Crect x='15' y='9' width='5' height='18' rx='1' fill='%231f3a2e'/%3E%3Crect x='21' y='6' width='5' height='21' rx='1' fill='%233f6b4f'/%3E%3Crect x='1' y='27' width='30' height='2.5' rx='1' fill='%238f6a2c'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#view">Skip to content</a>
+
+    <!-- Top bar: shown only after logging in -->
+    <header class="topbar" id="topbar" hidden>
+      <a class="logo" href="#/search" aria-label="The Reading Room, home">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="3" y="7" width="5" height="20" rx="1" fill="#b8893b" />
+          <rect x="9" y="4" width="5" height="23" rx="1" fill="#7a2e3a" />
+          <rect x="15" y="9" width="5" height="18" rx="1" fill="#f6efdf" />
+          <rect x="21" y="6" width="5" height="21" rx="1" fill="#3f6b4f" transform="rotate(8 23.5 16.5)" />
+          <rect x="1" y="27" width="30" height="2.5" rx="1" fill="#d9b56a" />
+        </svg>
+        <span>The Reading Room</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#/search" data-nav="search">Search</a>
+        <a href="#/catalog" data-nav="catalog">Catalog</a>
+        <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+      </nav>
+      <span class="badge-role" id="who"></span>
+      <button class="btn ghost" id="logout" type="button">Log out</button>
+    </header>
+
+    <!-- The changing part of the page -->
+    <main id="view" tabindex="-1"></main>
+
+    <!-- Screen readers hear dashboard updates announced here -->
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <footer class="site-footer" aria-hidden="true">
+      <svg width="220" height="40" viewBox="0 0 220 40">
+        <g fill="#b8893b">
+          <rect x="10" y="12" width="9" height="24" />
+          <rect x="21" y="6" width="7" height="30" fill="#7a2e3a" />
+          <rect x="30" y="14" width="10" height="22" fill="#3f6b4f" />
+          <rect x="42" y="9" width="8" height="27" fill="#f6efdf" />
+          <rect x="52" y="16" width="9" height="20" transform="rotate(-10 56 26)" />
+          <rect x="150" y="10" width="8" height="26" fill="#3f6b4f" />
+          <rect x="160" y="15" width="10" height="21" fill="#7a2e3a" />
+          <rect x="172" y="7" width="7" height="29" />
+          <rect x="181" y="12" width="9" height="24" fill="#f6efdf" />
+          <rect x="192" y="9" width="8" height="27" fill="#3f6b4f" />
+          <rect x="0" y="36" width="220" height="4" rx="1" />
+        </g>
+      </svg>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

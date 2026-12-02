@@ -1,0 +1,306 @@
+<!doctype html>
+<!-- DESIGN PREVIEW: palette, fonts and one mocked screen (Search / reading room). Fake data only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design direction · The Reading Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --forest: #1f3a2e;
+    --forest-2: #2a4a3b;
+    --walnut: #4a3426;
+    --walnut-2: #5c4231;
+    --cream: #f6efdf;
+    --cream-2: #efe5cf;
+    --brass: #b8893b;
+    --brass-light: #d9b56a;
+    --burgundy: #7a2e3a;
+    --ink: #2a2118;
+    --ink-soft: #5b4d3d;
+    --moss: #3f6b4f;
+    --serif-display: "Playfair Display", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --serif-body: "Source Serif 4", "Source Serif Pro", Georgia, Cambria, serif;
+    --radius: 10px;
+    --shadow: 0 1px 1px rgba(42,33,24,.08), 0 4px 10px rgba(42,33,24,.10), 0 14px 30px rgba(42,33,24,.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--serif-body);
+    color: var(--cream);
+    line-height: 1.6;
+    /* wood panelling: soft vertical grain made from gradients */
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 7px, rgba(255,255,255,.02) 7px 9px, transparent 9px 23px),
+      linear-gradient(180deg, var(--walnut-2), var(--walnut));
+    min-height: 100vh;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--brass-light); outline-offset: 2px; border-radius: 4px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 28px;
+    padding: 14px 32px;
+    background: linear-gradient(180deg, var(--forest-2), var(--forest));
+    border-bottom: 2px solid var(--brass);
+    box-shadow: 0 2px 12px rgba(0,0,0,.35);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: var(--serif-display); font-size: 21px; letter-spacing: .3px; text-decoration: none; }
+  .logo svg { flex: none; }
+  .topbar nav { display: flex; gap: 6px; flex: 1; }
+  .topbar nav a {
+    text-decoration: none; padding: 6px 14px; border-radius: 999px;
+    font-variant: small-caps; letter-spacing: .6px; font-size: 17px; color: var(--cream-2);
+    transition: background .2s, color .2s;
+  }
+  .topbar nav a:hover { background: rgba(246,239,223,.08); }
+  .topbar nav a[aria-current="page"] { background: rgba(184,137,59,.18); color: var(--brass-light); box-shadow: inset 0 0 0 1px rgba(184,137,59,.5); }
+  .badge-role {
+    font-variant: small-caps; letter-spacing: .8px; font-size: 14px;
+    padding: 3px 12px; border: 1px solid var(--brass); border-radius: 999px; color: var(--brass-light);
+  }
+  .btn {
+    font: 600 15px var(--serif-body); letter-spacing: .3px;
+    padding: 9px 18px; border-radius: 8px; cursor: pointer;
+    color: var(--ink); border: 1px solid #8f6a2c;
+    background: linear-gradient(180deg, var(--brass-light), var(--brass));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 4px rgba(0,0,0,.25);
+    transition: transform .15s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn.ghost { background: transparent; color: var(--cream-2); border-color: rgba(246,239,223,.35); box-shadow: none; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 36px 32px 60px; }
+
+  /* ---------- design direction strip ---------- */
+  .direction {
+    display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px;
+    padding: 22px 26px; margin-bottom: 40px;
+    background: rgba(20,14,10,.35); border: 1px solid rgba(184,137,59,.35); border-radius: var(--radius);
+  }
+  .direction h2 { margin: 0 0 12px; font: 500 13px var(--serif-body); font-variant: small-caps; letter-spacing: 1.5px; color: var(--brass-light); }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .swatch { text-align: center; font-size: 12px; color: var(--cream-2); }
+  .swatch i { display: block; height: 52px; border-radius: 8px; margin-bottom: 6px; border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 -8px 14px rgba(0,0,0,.12); }
+  .swatch code { display: block; opacity: .75; font-size: 11px; }
+  .type-sample .display { font-family: var(--serif-display); font-size: 30px; line-height: 1.15; }
+  .type-sample .display em { color: var(--brass-light); }
+  .type-sample p { margin: 6px 0 0; font-size: 15px; color: var(--cream-2); }
+  .type-sample .label { font-variant: small-caps; letter-spacing: 1.2px; color: var(--brass-light); font-size: 14px; }
+
+  /* ---------- reading room hero ---------- */
+  .hero { text-align: center; padding: 10px 0 26px; }
+  .lamp { display: block; margin: 0 auto 6px; filter: drop-shadow(0 10px 24px rgba(217,181,106,.35)); }
+  .hero h1 { font-family: var(--serif-display); font-weight: 500; font-size: clamp(32px, 5vw, 48px); margin: 0; letter-spacing: .3px; }
+  .hero p { margin: 6px 0 22px; color: var(--cream-2); font-style: italic; }
+  .catalog-desk {
+    display: flex; gap: 10px; max-width: 720px; margin: 0 auto;
+    padding: 10px; border-radius: 14px;
+    background: linear-gradient(180deg, #3a2a1f, #2c1f17);
+    border: 1px solid rgba(184,137,59,.55);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 30px rgba(0,0,0,.35);
+  }
+  .catalog-desk input {
+    flex: 1; font: 18px var(--serif-body); color: var(--ink);
+    padding: 12px 16px; border-radius: 9px; border: 1px solid #cdbd9a;
+    background: linear-gradient(180deg, #fbf6ea, var(--cream));
+  }
+  .branches { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .branches button {
+    font: 15px var(--serif-body); font-variant: small-caps; letter-spacing: .6px;
+    padding: 6px 16px; border-radius: 999px; cursor: pointer;
+    color: var(--cream-2); background: rgba(31,58,46,.55); border: 1px solid rgba(184,137,59,.4);
+    transition: background .2s;
+  }
+  .branches button[aria-pressed="true"] { background: var(--forest); color: var(--brass-light); border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+  .results-meta { margin: 30px 0 12px; font-variant: small-caps; letter-spacing: 1px; color: var(--brass-light); font-size: 15px; display: flex; align-items: center; gap: 12px; }
+  .results-meta::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(184,137,59,.6), transparent); }
+
+  /* ---------- book cards ---------- */
+  .card {
+    display: grid; grid-template-columns: 96px 1fr; gap: 20px;
+    padding: 18px 20px; margin-bottom: 16px;
+    color: var(--ink); border-radius: var(--radius);
+    /* cream paper with a faint fibre texture */
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,.55), transparent 40%),
+      repeating-linear-gradient(0deg, rgba(120,90,40,.025) 0 1px, transparent 1px 3px),
+      var(--cream);
+    border: 1px solid rgba(184,137,59,.55);
+    box-shadow: var(--shadow);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow), 0 0 0 1px var(--brass); }
+  .cover { width: 96px; aspect-ratio: 2 / 3; border-radius: 3px 6px 6px 3px; overflow: hidden; box-shadow: 2px 3px 8px rgba(42,33,24,.35), inset 3px 0 0 rgba(0,0,0,.15); background: var(--cream-2); }
+  .cover img, .cover svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card h3 { margin: 0; font-family: var(--serif-display); font-weight: 700; font-size: 22px; line-height: 1.2; }
+  .card h3 a { text-decoration: none; }
+  .card h3 a:hover { text-decoration: underline; text-decoration-color: var(--brass); }
+  .byline { color: var(--ink-soft); font-style: italic; margin: 2px 0 8px; }
+  .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 15px; margin-bottom: 8px; }
+  .stars { color: var(--brass); letter-spacing: 2px; }
+  .stars .off { color: #d8ccb2; }
+  .price { font-weight: 600; }
+  .pill { font-size: 12.5px; font-variant: small-caps; letter-spacing: .8px; padding: 2px 10px; border-radius: 999px; }
+  .pill.in { background: #dfeadf; color: #24563a; border: 1px solid #9cbfa5; }
+  .pill.out { background: #f1dcdf; color: var(--burgundy); border: 1px solid #d3a0a8; }
+  .pill.site { background: transparent; color: var(--ink-soft); border: 1px solid #cdbd9a; }
+  .snippet { margin: 0; color: #3d3226; font-size: 15.5px; }
+  mark { background: linear-gradient(180deg, transparent 45%, rgba(217,181,106,.65) 45%); color: inherit; padding: 0 1px; }
+
+  /* ---------- footer shelf ---------- */
+  footer { display: flex; justify-content: center; padding: 20px 0 30px; opacity: .65; }
+
+  @media (max-width: 760px) {
+    .topbar { flex-wrap: wrap; gap: 10px 16px; padding: 12px 16px; }
+    .topbar nav { order: 3; flex-basis: 100%; }
+    main { padding: 24px 16px 40px; }
+    .direction { grid-template-columns: 1fr; }
+    .swatches { grid-template-columns: repeat(3, 1fr); }
+    .card { grid-template-columns: 72px 1fr; gap: 14px; }
+    .cover { width: 72px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="logo" href="#">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="3" y="7" width="5" height="20" rx="1" fill="#b8893b"/>
+      <rect x="9" y="4" width="5" height="23" rx="1" fill="#7a2e3a"/>
+      <rect x="15" y="9" width="5" height="18" rx="1" fill="#f6efdf"/>
+      <rect x="21" y="6" width="5" height="21" rx="1" fill="#3f6b4f" transform="rotate(8 23.5 16.5)"/>
+      <rect x="1" y="27" width="30" height="2.5" rx="1" fill="#d9b56a"/>
+    </svg>
+    The Reading Room
+  </a>
+  <nav aria-label="Main">
+    <a href="#" aria-current="page">Search</a>
+    <a href="#">Catalog</a>
+    <a href="#">Dashboard</a>
+  </nav>
+  <span class="badge-role">librarian · admin</span>
+  <button class="btn ghost">Log out</button>
+</header>
+
+<main>
+  <!-- Design direction: palette + type (only on this preview page) -->
+  <section class="direction" aria-label="Design direction">
+    <div>
+      <h2>Palette</h2>
+      <div class="swatches">
+        <div class="swatch"><i style="background:#1f3a2e"></i>Forest<code>#1f3a2e</code></div>
+        <div class="swatch"><i style="background:#4a3426"></i>Walnut<code>#4a3426</code></div>
+        <div class="swatch"><i style="background:#f6efdf"></i>Cream<code>#f6efdf</code></div>
+        <div class="swatch"><i style="background:#b8893b"></i>Brass<code>#b8893b</code></div>
+        <div class="swatch"><i style="background:#7a2e3a"></i>Burgundy<code>#7a2e3a</code></div>
+        <div class="swatch"><i style="background:#2a2118"></i>Ink<code>#2a2118</code></div>
+      </div>
+    </div>
+    <div class="type-sample">
+      <h2>Type</h2>
+      <div class="display">Playfair Display, <em>for titles</em></div>
+      <p>Source Serif 4 for reading text: warm, calm and easy on the eyes for long descriptions.</p>
+      <p class="label">Small caps for labels · Price · In stock · Edition 2</p>
+    </div>
+  </section>
+
+  <!-- Mocked screen: Search / reading room -->
+  <section class="hero">
+    <svg class="lamp" width="120" height="64" viewBox="0 0 120 64" aria-hidden="true">
+      <defs><linearGradient id="shade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3f6b4f"/><stop offset="1" stop-color="#1f3a2e"/></linearGradient></defs>
+      <ellipse cx="60" cy="40" rx="52" ry="9" fill="#d9b56a" opacity=".22"/>
+      <path d="M22 30 Q60 2 98 30 Z" fill="url(#shade)" stroke="#b8893b" stroke-width="1.5"/>
+      <rect x="57" y="30" width="6" height="22" fill="#b8893b"/>
+      <rect x="40" y="52" width="40" height="6" rx="3" fill="#b8893b"/>
+    </svg>
+    <h1>The Reading Room</h1>
+    <p>Ask the catalog desk for any book across our three branches.</p>
+    <form class="catalog-desk" role="search" onsubmit="return false">
+      <label for="q" class="visually-hidden" style="position:absolute;left:-9999px">Search books</label>
+      <input id="q" value="pride prejudice" />
+      <button class="btn">Search the stacks</button>
+    </form>
+    <div class="branches" role="group" aria-label="Library branch">
+      <button aria-pressed="true">All branches</button>
+      <button aria-pressed="false">Standard Ebooks</button>
+      <button aria-pressed="false">Online Books Page</button>
+      <button aria-pressed="false">Books to Scrape</button>
+    </div>
+  </section>
+
+  <div class="results-meta">3 volumes found</div>
+
+  <!-- Card 1: real cover (Standard Ebooks) -->
+  <article class="card">
+    <div class="cover"><img src="https://standardebooks.org/images/covers/jane-austen_pride-and-prejudice/495dd49502f1fd5609a27a16f5af2f0a387accb4/cover.jpg" alt="Cover of Pride and Prejudice" loading="lazy" /></div>
+    <div>
+      <h3><a href="#">Pride and Prejudice</a></h3>
+      <div class="byline">by Jane Austen</div>
+      <div class="facts"><span class="pill site">Standard Ebooks</span><span>121,970 words</span><span>Edition 1</span></div>
+      <p class="snippet"><mark>Pride</mark> and <mark>Prejudice</mark> may today be one of Jane Austen’s most enduring novels, having been widely adapted to stage, screen, and other media …</p>
+    </div>
+  </article>
+
+  <!-- Card 2: real cover (Books to Scrape) with price, stars, stock -->
+  <article class="card">
+    <div class="cover"><img src="https://books.toscrape.com/media/cache/fe/72/fe72f0532301ec28892ae79a629a293c.jpg" alt="Cover of A Light in the Attic" loading="lazy" /></div>
+    <div>
+      <h3><a href="#">A Light in the Attic</a></h3>
+      <div class="byline">Poetry</div>
+      <div class="facts">
+        <span class="pill site">Books to Scrape</span>
+        <span class="stars" aria-label="3 out of 5 stars">★★★<span class="off">★★</span></span>
+        <span class="price">£51.77</span>
+        <span class="pill in">In stock · 22</span>
+      </div>
+      <p class="snippet">… a collection of poetry and drawings, with gentle <mark>prejudice</mark>-free humour for readers of every age …</p>
+    </div>
+  </article>
+
+  <!-- Card 3: generated cover (no image) -->
+  <article class="card">
+    <div class="cover">
+      <svg viewBox="0 0 200 300" role="img" aria-label="Generated cover for The A & P Everyday Cook and Recipes Book">
+        <rect width="200" height="300" fill="#6b3a2e"/>
+        <rect x="0" y="0" width="14" height="300" fill="rgba(0,0,0,.22)"/>
+        <rect x="26" y="26" width="156" height="248" fill="none" stroke="#d9b56a" stroke-width="2"/>
+        <rect x="32" y="32" width="144" height="236" fill="none" stroke="#d9b56a" stroke-width=".8" opacity=".7"/>
+        <text x="104" y="118" text-anchor="middle" fill="#f6efdf" font-family="Playfair Display, Georgia, serif" font-size="19" font-weight="700">
+          <tspan x="104">The A &amp; P</tspan><tspan x="104" dy="24">Everyday Cook</tspan><tspan x="104" dy="24">and Recipes</tspan>
+        </text>
+        <text x="104" y="210" text-anchor="middle" fill="#d9b56a" font-size="18">❦</text>
+        <text x="104" y="245" text-anchor="middle" fill="#efe5cf" font-family="Georgia, serif" font-size="12" font-style="italic">Edna Neil</text>
+      </svg>
+    </div>
+    <div>
+      <h3><a href="#">The A &amp; P Everyday Cook and Recipes Book</a></h3>
+      <div class="byline">by Neil, Edna</div>
+      <div class="facts"><span class="pill site">Online Books Page</span><span>Cooking, American</span><span class="pill out">Edition 2 · changed</span></div>
+      <p class="snippet">… New York: The Great Atlantic and Pacific Tea Co. … recipes free of <mark>prejudice</mark> toward the humble kitchen …</p>
+    </div>
+  </article>
+</main>
+
+<footer aria-hidden="true">
+  <svg width="220" height="40" viewBox="0 0 220 40">
+    <g fill="#b8893b">
+      <rect x="10" y="12" width="9" height="24"/><rect x="21" y="6" width="7" height="30" fill="#7a2e3a"/><rect x="30" y="14" width="10" height="22" fill="#3f6b4f"/>
+      <rect x="42" y="9" width="8" height="27" fill="#f6efdf"/><rect x="52" y="16" width="9" height="20" transform="rotate(-10 56 26)"/>
+      <rect x="150" y="10" width="8" height="26" fill="#3f6b4f"/><rect x="160" y="15" width="10" height="21" fill="#7a2e3a"/><rect x="172" y="7" width="7" height="29"/>
+      <rect x="181" y="12" width="9" height="24" fill="#f6efdf"/><rect x="192" y="9" width="8" height="27" fill="#3f6b4f"/>
+      <rect x="0" y="36" width="220" height="4" rx="1"/>
+    </g>
+  </svg>
+</footer>
+</body>
+</html>
