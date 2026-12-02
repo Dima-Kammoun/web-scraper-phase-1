@@ -11,9 +11,12 @@ const { fetchPage } = require('./fetcher');
 const { RobotsChecker } = require('./robots');
 const { RateLimiter } = require('./rateLimiter');
 const { extractLinks } = require('./links');
-const { SITES, DEFAULT_SITES, siteForUrl, shouldFollow, isListingUrl } = require('./sites');
+const { SITES, DEFAULT_SITES, siteForUrl, shouldFollow, isListingUrl, isDocumentUrl } = require('./sites');
 const { normalizeUrl } = require('./url');
 const { fetchWithRetry } = require('./retry');
+const { cleanHtml, contentHash } = require('./cleaner');
+const { validateDocument } = require('./validate');
+const { saveDocument, markRemoved } = require('./storage');
 
 const robots = new RobotsChecker();
 const limiter = new RateLimiter({ defaultDelayMs: config.requestDelayMs });
@@ -102,6 +105,9 @@ async function processUrl(page, crawl, log = console.log) {
     await client.query(`DELETE FROM failed_urls WHERE url = $1`, [url]);
 
     let newLinks = 0;
+    let outcome = removed ? 'removed' : 'done';
+    if (removed) await markRemoved(client, page.id);
+
     if (res.status >= 200 && res.status < 300 && res.contentType.includes('html')) {
       const links = extractLinks(res.html, url);
 
@@ -116,25 +122,61 @@ async function processUrl(page, crawl, log = console.log) {
 
       // Queue the links worth following: same site, a book or list page, not too deep.
       const toQueue = [];
+      const maxDocs = SITES[page.site].maxDocsPerListing ?? Infinity;
+      let docsTaken = 0;
       for (const link of links) {
         const site = siteForUrl(link.url);
         if (!site || site.name !== page.site || !shouldFollow(link.url)) continue;
+        if (isDocumentUrl(link.url) && isListingUrl(url) && docsTaken++ >= maxDocs) continue;
         // "Next list page" is a sibling of the current list page, not one level deeper.
         const depth = isListingUrl(url) && isListingUrl(link.url) ? page.depth : page.depth + 1;
         if (depth <= crawl.max_depth) toQueue.push({ url: link.url, depth });
       }
       newLinks = await enqueue(client, crawl.id, page.site, toQueue);
+
+      // Book pages: clean -> check -> save (a new version only if the content changed).
+      if (isDocumentUrl(url)) {
+        outcome = await storeDocument(client, page, res.html, log);
+      }
     }
 
-    await client.query(`UPDATE crawls SET pages_fetched = pages_fetched + 1 WHERE id = $1`, [crawl.id]);
+    await client.query(
+      `UPDATE crawls SET pages_fetched = pages_fetched + 1,
+         pages_changed   = pages_changed   + $2,
+         pages_unchanged = pages_unchanged + $3,
+         pages_rejected  = pages_rejected  + $4
+       WHERE id = $1`,
+      [crawl.id, +(outcome === 'new' || outcome === 'changed'), +(outcome === 'unchanged'), +(outcome === 'rejected')]
+    );
     await client.query('COMMIT');
-    return { outcome: removed ? 'removed' : 'done', status: res.status, newLinks };
+    return { outcome, status: res.status, newLinks };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
   } finally {
     client.release();
   }
+}
+
+// Cleans one book page, checks it, and saves it. Returns 'new' | 'changed' | 'unchanged' | 'rejected'.
+async function storeDocument(client, page, html, log) {
+  const cleaned = cleanHtml(html, page.site);
+  const doc = {
+    url: page.url,
+    site: page.site,
+    ...cleaned,
+    contentHash: contentHash(cleaned),
+    crawledAt: new Date(),
+  };
+  const check = validateDocument(doc);
+  if (!check.ok) {
+    log(`[${page.site}] REJECTED ${page.url}: ${check.reason}`);
+    await client.query(`UPDATE pages SET reject_reason = $2 WHERE id = $1`, [page.id, check.reason]);
+    return 'rejected';
+  }
+  await client.query(`UPDATE pages SET reject_reason = NULL, content_hash = $2 WHERE id = $1`, [page.id, doc.contentHash]);
+  const { change } = await saveDocument(client, page.id, doc);
+  return change;
 }
 
 // ---------- Running a crawl ----------

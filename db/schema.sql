@@ -102,3 +102,10 @@ CREATE TABLE IF NOT EXISTS failed_urls (
   crawl_id   INT REFERENCES crawls(id),
   failed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- 8. Added on Day 2 (safe to run again: "IF NOT EXISTS").
+--    Why a page's cleaned document was rejected by the quality check (NULL = it passed).
+ALTER TABLE pages  ADD COLUMN IF NOT EXISTS reject_reason TEXT;
+--    How many pages in a crawl failed the quality check.
+ALTER TABLE crawls ADD COLUMN IF NOT EXISTS pages_rejected INT NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS document_versions_doc_idx ON document_versions (document_id);
