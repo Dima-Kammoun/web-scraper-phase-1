@@ -160,7 +160,7 @@ async function processUrl(page, crawl, log = console.log) {
 
 // Cleans one book page, checks it, and saves it. Returns 'new' | 'changed' | 'unchanged' | 'rejected'.
 async function storeDocument(client, page, html, log) {
-  const cleaned = cleanHtml(html, page.site);
+  const cleaned = cleanHtml(html, page.site, page.url);
   const doc = {
     url: page.url,
     site: page.site,
@@ -261,4 +261,28 @@ async function findUnfinishedCrawl() {
   return rows[0] || null;
 }
 
-module.exports = { startCrawl, runCrawl, processUrl, findUnfinishedCrawl, enqueue };
+// Tries ONE failed page again, right now (the admin "Retry" button).
+// Success -> the page is saved and removed from failed_urls (processUrl does that).
+// Failure -> failed_urls gets the new error and attempt count.
+async function retryFailedPage(url, log = console.log) {
+  const {
+    rows: [page],
+  } = await pool.query(`SELECT * FROM pages WHERE url = $1`, [url]);
+  if (!page) throw new Error(`No page with URL ${url}`);
+  const {
+    rows: [crawl],
+  } = await pool.query(`SELECT * FROM crawls WHERE id = $1`, [page.crawl_id]);
+  // The retry is counted in the crawl where the page first failed.
+  const crawlInfo = crawl || { id: null, max_depth: config.maxDepth };
+  try {
+    const result = await processUrl(page, crawlInfo, log);
+    log(`[${page.site}] retry OK: ${url} (${result.outcome})`);
+    return { ok: true, outcome: result.outcome };
+  } catch (err) {
+    await recordFailure(page, crawlInfo, err);
+    log(`[${page.site}] retry FAILED after ${err.attempts || 1} tries: ${url} (${err.message})`);
+    return { ok: false, error: err.message };
+  }
+}
+
+module.exports = { startCrawl, runCrawl, processUrl, findUnfinishedCrawl, enqueue, retryFailedPage };

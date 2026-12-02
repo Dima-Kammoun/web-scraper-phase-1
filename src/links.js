@@ -10,7 +10,16 @@ function extractLinks(html, pageUrl) {
   $('a[href]').each((_, el) => {
     const url = normalizeUrl($(el).attr('href').trim(), pageUrl);
     if (!url) return;
-    const text = $(el).text().replace(/\s+/g, ' ').trim();
+    // The link's words. A link that is only a picture has no words: use the picture's
+    // description (alt) or the link's title instead, e.g. "A Light in the Attic".
+    const text = (
+      $(el).text().trim() ||
+      $(el).find('img[alt]').first().attr('alt') ||
+      $(el).attr('title') ||
+      ''
+    )
+      .replace(/\s+/g, ' ')
+      .trim();
     const key = url + '|' + text;
     if (seen.has(key)) return;
     seen.add(key);

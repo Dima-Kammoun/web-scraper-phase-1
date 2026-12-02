@@ -91,3 +91,33 @@ test('validation accepts a good document and rejects a bad one with a reason', (
   assert.strictEqual(noPrice.ok, false);
   assert.match(noPrice.reason, /fields\.price/);
 });
+
+test('cover pictures become full addresses (and are missing when the site has none)', () => {
+  const books = cleanHtml(fixture('books-book.html'), 'books', 'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html');
+  assert.strictEqual(books.fields.cover, 'https://books.toscrape.com/media/cache/fe/72/fe72f0532301ec28892ae79a629a293c.jpg');
+  const se = cleanHtml(fixture('standardebooks-book.html'), 'standardebooks', 'https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice');
+  assert.match(se.fields.cover, /^https:\/\/standardebooks\.org\/images\/covers\/.+\/cover\.jpg$/);
+  const obp = cleanHtml(fixture('onlinebooks-book.html'), 'onlinebooks', 'https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp50812');
+  assert.strictEqual(obp.fields.cover, undefined);
+});
+
+test('quotes and code get their own block types; code keeps its spaces', () => {
+  const doc = cleanHtml('<main><blockquote><p>A  wise\n saying.</p></blockquote><pre>\n  line 1\n    line 2\n</pre></main>', 'demo');
+  assert.deepStrictEqual(doc.blocks, [
+    { type: 'quote', text: 'A wise saying.' },
+    { type: 'code', text: '  line 1\n    line 2' },
+  ]);
+});
+
+test('books.toscrape: the "Products you recently viewed" box is removed', () => {
+  const html = fixture('books-book.html').replace(
+    '</article>',
+    `<div class="sub-header"><h2>Products you recently viewed</h2></div>
+     <ul class="row"><li><a href="../x/index.html">Another book</a> £10.00</li></ul></article>`
+  );
+  const doc = cleanHtml(html, 'books');
+  assert.ok(!allText(doc).includes('recently viewed'));
+  assert.ok(!allText(doc).includes('Another book'));
+  // and the page cleans to exactly the same content as without the box
+  assert.deepStrictEqual(doc.blocks, cleanHtml(fixture('books-book.html'), 'books').blocks);
+});

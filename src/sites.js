@@ -6,6 +6,7 @@
 const SITES = {
   standardebooks: {
     name: 'standardebooks',
+    label: 'Standard Ebooks',
     host: 'standardebooks.org',
     startUrls: ['https://standardebooks.org/ebooks'],
     // /ebooks and /ebooks?page=7 (no other options like sorting)
@@ -19,6 +20,7 @@ const SITES = {
 
   onlinebooks: {
     name: 'onlinebooks',
+    label: 'The Online Books Page',
     host: 'onlinebooks.library.upenn.edu',
     // The list of ALL books by title: 25 books per page and a "next>" link at the bottom.
     // It goes on for thousands of pages -> this is our "pagination with 150+ pages" site.
@@ -40,6 +42,7 @@ const SITES = {
 
   books: {
     name: 'books',
+    label: 'Books to Scrape',
     host: 'books.toscrape.com',
     startUrls: ['https://books.toscrape.com/catalogue/page-1.html'],
     isListing: (u) => /^\/catalogue\/page-\d+\.html$/.test(u.pathname),
@@ -50,6 +53,7 @@ const SITES = {
   // Not crawled unless asked for explicitly: npm run crawl -- --sites demo
   demo: {
     name: 'demo',
+    label: 'Demo site (local)',
     host: 'localhost',
     demoOnly: true,
     startUrls: [`http://localhost:${process.env.DEMO_PORT || 4000}/`],

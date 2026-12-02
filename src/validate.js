@@ -5,6 +5,8 @@ const { z } = require('zod');
 const Block = z.discriminatedUnion('type', [
   z.object({ type: z.literal('heading'), level: z.number().int().min(1).max(6), text: z.string().min(1) }),
   z.object({ type: z.literal('paragraph'), text: z.string().min(1) }),
+  z.object({ type: z.literal('quote'), text: z.string().min(1) }),
+  z.object({ type: z.literal('code'), text: z.string().min(1) }),
   z.object({ type: z.literal('list'), ordered: z.boolean(), items: z.array(z.string()).min(1) }),
   z.object({ type: z.literal('table'), headers: z.array(z.string()), rows: z.array(z.array(z.string())).min(1) }),
 ]);
@@ -18,10 +20,12 @@ const SITE_FIELDS = {
     inStock: z.number().int().nonnegative().optional(),
     upc: z.string().min(1),
     category: z.string().optional(),
+    cover: z.url().optional(),
   }),
   standardebooks: z.object({
     author: z.string().min(1),
     wordCount: z.number().int().positive().optional(),
+    cover: z.url().optional(),
   }).loose(),
   onlinebooks: z.object({
     author: z.string().optional(),

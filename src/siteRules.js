@@ -1,14 +1,24 @@
 // Special cleaning rules for each website.
 //   remove   -> extra junk to throw away on this site (ads, banners, menus written as plain text)
+//   cleanup($) -> (optional) junk that a simple selector cannot find, removed with a bit of code
 //   title($) -> where the book's title is on this site
-//   fields($) -> the site-specific details we pull out (price, author, word count, ...)
-// `$` is the page loaded with Cheerio. fields() runs BEFORE any junk is removed,
-// so it can still read things like the breadcrumb menu.
+//   fields($, pageUrl) -> the site-specific details we pull out (price, author, word count, cover, ...)
+// `$` is the page loaded with Cheerio. `pageUrl` is the page's address (to make full picture addresses).
+// fields() runs BEFORE any junk is removed, so it can still read things like the breadcrumb menu.
 
 const text = ($el) => $el.text().replace(/\s+/g, ' ').trim();
 const toNumber = (s) => {
   const n = Number(String(s).replace(/[^0-9.]/g, ''));
   return Number.isFinite(n) && String(s).match(/\d/) ? n : undefined;
+};
+// Turns "../../media/cover.jpg" into "https://books.toscrape.com/media/cover.jpg".
+const absoluteUrl = (src, pageUrl) => {
+  if (!src || !pageUrl) return undefined;
+  try {
+    return new URL(src, pageUrl).href;
+  } catch {
+    return undefined;
+  }
 };
 // Drops empty values so documents only contain fields that really exist.
 const compact = (obj) =>
@@ -24,8 +34,9 @@ const RULES = {
       '.heading-permalink',
     ],
     title: ($) => text($('h1[property="schema:name"]').first()),
-    fields: ($) =>
+    fields: ($, pageUrl) =>
       compact({
+        cover: absoluteUrl($('figure.realistic-ebook img').first().attr('src'), pageUrl),
         author: $('[property="schema:author"] > [property="schema:name"]').map((_, a) => text($(a))).get().join('; '),
         summary: $('meta[property="schema:abstract"]').attr('content'),
         wordCount: toNumber($('meta[property="schema:wordCount"]').attr('content') ?? ''),
@@ -64,8 +75,19 @@ const RULES = {
     remove: [
       '.alert-warning', // "This is a demo website" banner
     ],
+    // "Products you recently viewed": other books, and the box comes and goes between visits,
+    // so keeping it would create fake new versions. Remove its heading and the list after it.
+    cleanup: ($) => {
+      $('h2')
+        .filter((_, h) => /recently viewed/i.test($(h).text()))
+        .each((_, h) => {
+          const box = $(h).closest('.sub-header').length ? $(h).closest('.sub-header') : $(h);
+          box.nextAll('ul').first().remove();
+          box.remove();
+        });
+    },
     title: ($) => text($('.product_main h1').first()),
-    fields: ($) => {
+    fields: ($, pageUrl) => {
       const table = {};
       $('table tr').each((_, tr) => {
         table[text($(tr).find('th'))] = text($(tr).find('td'));
@@ -79,6 +101,7 @@ const RULES = {
         rating: stars[ratingWord],
         upc: table.UPC,
         category: text($('ul.breadcrumb li').eq(2)),
+        cover: absoluteUrl($('#product_gallery img').first().attr('src'), pageUrl),
       });
     },
   },

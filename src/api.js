@@ -1,11 +1,12 @@
 // The API: a list of "requests we understand" and what we answer to each.
 // Every route except /health and /auth/login needs a login ticket (see auth.js).
+const path = require('path');
 const express = require('express');
 const swaggerUi = require('swagger-ui-express');
 const pool = require('./db');
 const config = require('./config');
 const { login, requireRole } = require('./auth');
-const { launchCrawl, runningCrawlId } = require('./crawlManager');
+const { launchCrawl, runningCrawlId, launchRetry, isRetrying } = require('./crawlManager');
 const { SITES, DEFAULT_SITES } = require('./sites');
 const openapi = require('./openapi');
 
@@ -37,6 +38,17 @@ function siteParam(value) {
   return value;
 }
 
+// What changed between two versions: the title, the content blocks, and which fields.
+function describeChanges(before, after) {
+  const keys = new Set([...Object.keys(before.fields || {}), ...Object.keys(after.fields || {})]);
+  const fields = [...keys].filter((k) => JSON.stringify(before.fields?.[k]) !== JSON.stringify(after.fields?.[k]));
+  return {
+    title: before.title !== after.title,
+    content: JSON.stringify(before.blocks) !== JSON.stringify(after.blocks),
+    fields,
+  };
+}
+
 // ?page=1&pageSize=20 -> { page, pageSize, offset }
 function paging(query) {
   const page = intParam(query.page, 'page', { fallback: 1 });
@@ -63,12 +75,26 @@ function createApp() {
     })
   );
 
+  // The web page (UI): every file in the public/ folder, e.g. http://localhost:3000/ -> public/index.html
+  app.use(express.static(path.join(__dirname, '..', 'public')));
+
   // ----- public -----
 
   app.get('/health', async (req, res) => {
     try {
-      await pool.query('SELECT 1');
-      res.json({ status: 'ok', database: 'ok', runningCrawl: runningCrawlId() });
+      const crawlId = runningCrawlId();
+      // queueLength = pages still waiting in the running crawl's to-do list.
+      // activeWorkers = 1 while a crawl runs (one single process for now), else 0.
+      const {
+        rows: [{ queued }],
+      } = await pool.query(`SELECT count(*)::int AS queued FROM pages WHERE crawl_id = $1 AND status = 'queued'`, [crawlId]);
+      res.json({
+        status: 'ok',
+        database: 'ok',
+        runningCrawl: crawlId,
+        activeWorkers: crawlId ? 1 : 0,
+        queueLength: crawlId ? queued : 0,
+      });
     } catch (err) {
       res.status(503).json({ status: 'error', database: err.message });
     }
@@ -79,6 +105,27 @@ function createApp() {
     const result = await login(username, password);
     if (!result) return res.status(401).json({ error: 'Wrong username or password' });
     res.json(result);
+  });
+
+  // ----- sites -----
+
+  // The websites we crawl ("library branches"), with how many books each has.
+  app.get('/sites', viewer, async (req, res) => {
+    const { rows } = await pool.query(
+      `SELECT site, count(*)::int AS documents, count(*) FILTER (WHERE removed)::int AS removed
+       FROM documents GROUP BY site`
+    );
+    const counts = Object.fromEntries(rows.map((r) => [r.site, r]));
+    res.json({
+      items: Object.values(SITES).map((s) => ({
+        name: s.name,
+        label: s.label,
+        host: s.host,
+        demoOnly: Boolean(s.demoOnly),
+        documents: counts[s.name]?.documents || 0,
+        removed: counts[s.name]?.removed || 0,
+      })),
+    });
   });
 
   // ----- crawls -----
@@ -131,7 +178,8 @@ function createApp() {
       `SELECT id AS page_id, url, site, reject_reason FROM pages WHERE crawl_id = $1 AND reject_reason IS NOT NULL`,
       [id]
     );
-    res.json({ ...crawl, isRunning: runningCrawlId() === id, progress, errors: { failed, rejected } });
+    // `errors` stays the NUMBER of errors (as in GET /crawls); the lists are in `error_details`.
+    res.json({ ...crawl, isRunning: runningCrawlId() === id, progress, error_details: { failed, rejected } });
   });
 
   // ----- pages (raw) -----
@@ -190,28 +238,58 @@ function createApp() {
       `SELECT table_index, headers, rows FROM doc_tables WHERE document_id = $1 AND version = $2 ORDER BY table_index`,
       [id, doc.version]
     );
-    res.json({ ...doc, tables });
+    // Links found on this book's page. document_id is set when the link points to a book we have.
+    const { rows: linksOut } = await pool.query(
+      `SELECT l.target_url AS url, l.link_text AS text, d.id AS document_id
+       FROM links l LEFT JOIN documents d ON d.url = l.target_url
+       WHERE l.source_page_id = $1 ORDER BY l.id`,
+      [doc.page_id]
+    );
+    // Our other books whose page links to this book.
+    const { rows: linkedFrom } = await pool.query(
+      `SELECT DISTINCT ON (d.id) d.id AS document_id, d.title, d.site, l.link_text AS text
+       FROM links l JOIN documents d ON d.page_id = l.source_page_id
+       WHERE l.target_url = $1 AND d.id <> $2
+       ORDER BY d.id LIMIT 100`,
+      [doc.url, id]
+    );
+    res.json({ ...doc, tables, links_out: linksOut, linked_from: linkedFrom });
   });
 
-  // Every version of a document, newest first.
+  // Every version of a document, newest first, each with a summary of what changed.
+  // ?include_content=true also returns each version's blocks and fields.
   app.get('/documents/:id/versions', viewer, async (req, res) => {
     const id = intParam(req.params.id, 'id');
+    const includeContent = req.query.include_content === 'true';
     const {
       rows: [doc],
     } = await pool.query(`SELECT id, url, title, version FROM documents WHERE id = $1`, [id]);
     if (!doc) throw httpError(404, 'Document not found');
     const { rows } = await pool.query(
       `SELECT version, title, blocks, fields, content_hash, crawled_at
-       FROM document_versions WHERE document_id = $1 ORDER BY version DESC`,
+       FROM document_versions WHERE document_id = $1 ORDER BY version`,
       [id]
     );
-    res.json({ document: doc, versions: rows });
+    const versions = rows.map((v, i) => {
+      const previous = rows[i - 1];
+      const out = {
+        version: v.version,
+        title: v.title,
+        content_hash: v.content_hash,
+        crawled_at: v.crawled_at,
+        changes: previous ? describeChanges(previous, v) : null, // null = first edition
+      };
+      if (includeContent) Object.assign(out, { blocks: v.blocks, fields: v.fields });
+      return out;
+    });
+    res.json({ document: doc, versions: versions.reverse() });
   });
 
   // ----- search -----
 
   // Full-text search with the search index, e.g. /search?q=time machine&site=demo
-  // Matching words come back wrapped in <mark>...</mark> in the snippet.
+  // Matching words come back wrapped in ⟦ and ⟧ in the snippet. The snippet is plain text:
+  // the web page escapes it first, THEN turns ⟦...⟧ into highlights (so page text can never inject HTML).
   app.get('/search', viewer, async (req, res) => {
     const q = String(req.query.q || '').trim();
     if (!q) throw httpError(400, 'q (the search words) is required');
@@ -226,10 +304,10 @@ function createApp() {
       [q, site]
     );
     const { rows } = await pool.query(
-      `SELECT id, url, site, title, version,
+      `SELECT id, url, site, title, fields, version,
               ts_rank(search_vector, query) AS rank,
               ts_headline('english', body_text, query,
-                'StartSel=<mark>, StopSel=</mark>, MaxFragments=2, MaxWords=30, MinWords=10, FragmentDelimiter=" … "') AS snippet
+                'StartSel=⟦, StopSel=⟧, MaxFragments=2, MaxWords=30, MinWords=10, FragmentDelimiter=" … "') AS snippet
        FROM documents, websearch_to_tsquery('english', $1) AS query
        WHERE search_vector @@ query AND ($2::text IS NULL OR site = $2) AND NOT removed
        ORDER BY rank DESC, id
@@ -251,7 +329,19 @@ function createApp() {
        ORDER BY failed_at DESC LIMIT $1 OFFSET $2`,
       [pageSize, offset]
     );
-    res.json({ total, page, pageSize, items: rows });
+    res.json({ total, page, pageSize, items: rows.map((r) => ({ ...r, retrying: isRetrying(r.url) })) });
+  });
+
+  // Try one failed URL again now. It runs in the background: watch GET /failed to see the result
+  // (the URL disappears from the list when it works, or shows the new error when it fails again).
+  app.post('/failed/:id/retry', admin, async (req, res) => {
+    const id = intParam(req.params.id, 'id');
+    const {
+      rows: [failed],
+    } = await pool.query(`SELECT id, url, site FROM failed_urls WHERE id = $1`, [id]);
+    if (!failed) throw httpError(404, 'Failed URL not found (maybe it already worked)');
+    launchRetry(failed.url);
+    res.status(202).json({ ...failed, retrying: true });
   });
 
   // ----- errors -----

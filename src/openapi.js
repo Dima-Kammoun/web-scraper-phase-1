@@ -105,7 +105,19 @@ module.exports = {
       get: {
         tags: ['Public'],
         summary: 'Health status (no login needed)',
-        responses: { 200: json({ type: 'object', properties: { status: { type: 'string' }, database: { type: 'string' } } }), 503: { description: 'Database is down' } },
+        responses: {
+          200: json({
+            type: 'object',
+            properties: {
+              status: { type: 'string' },
+              database: { type: 'string' },
+              runningCrawl: { type: 'integer', nullable: true },
+              activeWorkers: { type: 'integer', description: '1 while a crawl runs (single process), else 0' },
+              queueLength: { type: 'integer', description: 'Pages still waiting in the running crawl' },
+            },
+          }),
+          503: { description: 'Database is down' },
+        },
       },
     },
     '/auth/login': {
@@ -124,6 +136,35 @@ module.exports = {
         responses: {
           200: json({ type: 'object', properties: { token: { type: 'string' }, user: { type: 'object', properties: { username: { type: 'string' }, role: { type: 'string' } } } } }),
           401: { description: 'Wrong username or password' },
+        },
+      },
+    },
+    '/sites': {
+      get: {
+        tags: ['Documents'],
+        summary: 'The crawled websites, with their number of documents',
+        ...viewerOnly,
+        responses: {
+          200: json({
+            type: 'object',
+            properties: {
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    name: { type: 'string' },
+                    label: { type: 'string' },
+                    host: { type: 'string' },
+                    demoOnly: { type: 'boolean' },
+                    documents: { type: 'integer' },
+                    removed: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          }),
+          ...errors,
         },
       },
     },
@@ -173,7 +214,11 @@ module.exports = {
                 properties: {
                   isRunning: { type: 'boolean' },
                   progress: { type: 'array', items: { type: 'object', properties: { site: { type: 'string' }, queued: { type: 'integer' }, done: { type: 'integer' }, failed: { type: 'integer' }, blocked: { type: 'integer' } } } },
-                  errors: { type: 'object', properties: { failed: { type: 'array', items: { type: 'object' } }, rejected: { type: 'array', items: { type: 'object' } } } },
+                  error_details: {
+                    type: 'object',
+                    description: 'The failed URLs and rejected pages of this crawl (`errors` is their count of failures)',
+                    properties: { failed: { type: 'array', items: { type: 'object' } }, rejected: { type: 'array', items: { type: 'object' } } },
+                  },
                 },
               },
             ],
@@ -219,6 +264,16 @@ module.exports = {
                   blocks: { type: 'array', items: { $ref: '#/components/schemas/Block' } },
                   content_hash: { type: 'string' },
                   tables: { type: 'array', items: { type: 'object', properties: { table_index: { type: 'integer' }, headers: { type: 'array' }, rows: { type: 'array' } } } },
+                  links_out: {
+                    type: 'array',
+                    description: "Links on this document's page. document_id is set when the target is one of our documents.",
+                    items: { type: 'object', properties: { url: { type: 'string' }, text: { type: 'string' }, document_id: { type: 'integer', nullable: true } } },
+                  },
+                  linked_from: {
+                    type: 'array',
+                    description: 'Our other documents whose page links to this one',
+                    items: { type: 'object', properties: { document_id: { type: 'integer' }, title: { type: 'string' }, site: { type: 'string' }, text: { type: 'string' } } },
+                  },
                 },
               },
             ],
@@ -231,20 +286,46 @@ module.exports = {
       get: {
         tags: ['Documents'],
         summary: 'Version history of a document (newest first)',
+        description: 'Each version has `changes` compared to the version before it (null for the first edition). Add include_content=true to also get each version\'s blocks and fields.',
         ...viewerOnly,
-        parameters: [id()],
-        responses: { 200: json({ type: 'object', properties: { document: { type: 'object' }, versions: { type: 'array', items: { type: 'object' } } } }), ...errors },
+        parameters: [id(), query('include_content', 'Also return blocks and fields of every version', { type: 'boolean', default: false })],
+        responses: {
+          200: json({
+            type: 'object',
+            properties: {
+              document: { type: 'object' },
+              versions: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    version: { type: 'integer' },
+                    title: { type: 'string' },
+                    content_hash: { type: 'string' },
+                    crawled_at: { type: 'string', format: 'date-time' },
+                    changes: {
+                      type: 'object',
+                      nullable: true,
+                      properties: { title: { type: 'boolean' }, content: { type: 'boolean' }, fields: { type: 'array', items: { type: 'string' } } },
+                    },
+                  },
+                },
+              },
+            },
+          }),
+          ...errors,
+        },
       },
     },
     '/search': {
       get: {
         tags: ['Search'],
         summary: 'Full-text search with highlighted snippets',
-        description: 'Uses a PostgreSQL full-text index (GIN on a tsvector), not LIKE. Supports "quoted phrases", OR, and -excluded words. Matches are wrapped in <mark></mark>.',
+        description: 'Uses a PostgreSQL full-text index (GIN on a tsvector), not LIKE. Supports "quoted phrases", OR, and -excluded words. The snippet is plain text with matches wrapped in ⟦ and ⟧: escape it first, then turn the markers into highlights.',
         ...viewerOnly,
         parameters: [{ name: 'q', in: 'query', required: true, schema: { type: 'string' }, example: 'time machine' }, siteFilter, ...paging],
         responses: {
-          200: json(list({ type: 'object', properties: { id: { type: 'integer' }, title: { type: 'string' }, site: { type: 'string' }, url: { type: 'string' }, rank: { type: 'number' }, snippet: { type: 'string' } } })),
+          200: json(list({ type: 'object', properties: { id: { type: 'integer' }, title: { type: 'string' }, site: { type: 'string' }, url: { type: 'string' }, fields: { type: 'object' }, version: { type: 'integer' }, rank: { type: 'number' }, snippet: { type: 'string', example: 'The ⟦Time⟧ ⟦Machine⟧ By H. G. Wells' } } })),
           ...errors,
         },
       },
@@ -255,7 +336,17 @@ module.exports = {
         summary: 'URLs that kept failing, with their errors (admin)',
         ...adminOnly,
         parameters: paging,
-        responses: { 200: json(list({ type: 'object', properties: { url: { type: 'string' }, last_error: { type: 'string' }, attempts: { type: 'integer' } } })), ...errors },
+        responses: { 200: json(list({ type: 'object', properties: { id: { type: 'integer' }, url: { type: 'string' }, last_error: { type: 'string' }, attempts: { type: 'integer' }, retrying: { type: 'boolean' } } })), ...errors },
+      },
+    },
+    '/failed/{id}/retry': {
+      post: {
+        tags: ['Admin'],
+        summary: 'Try a failed URL again now (admin)',
+        description: 'Runs in the background. When it works the URL leaves the failed list; when it fails again the list shows the new error and attempt count.',
+        ...adminOnly,
+        parameters: [id()],
+        responses: { 202: json({ type: 'object', properties: { id: { type: 'integer' }, url: { type: 'string' }, retrying: { type: 'boolean' } } }, 'Retry started'), 409: { description: 'Already being retried' }, ...errors },
       },
     },
   },

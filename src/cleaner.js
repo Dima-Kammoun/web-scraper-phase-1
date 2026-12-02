@@ -7,6 +7,8 @@
 //   { type: 'paragraph', text: 'Pride and Prejudice may today be...' }
 //   { type: 'list',      ordered: false, items: ['Fiction', 'Romance'] }
 //   { type: 'table',     headers: ['Name', 'Value'], rows: [['UPC', 'a897...']] }
+//   { type: 'quote',     text: 'It is a truth universally acknowledged...' }
+//   { type: 'code',      text: 'npm install' }
 const cheerio = require('cheerio');
 const crypto = require('crypto');
 const { rulesFor } = require('./siteRules');
@@ -21,12 +23,13 @@ const JUNK = [
 
 const clean = (s) => s.replace(/\s+/g, ' ').trim();
 
-function cleanHtml(html, siteName) {
+// pageUrl (optional) is used to turn picture addresses into full addresses.
+function cleanHtml(html, siteName, pageUrl) {
   const $ = cheerio.load(html);
   const rules = rulesFor(siteName);
 
   // 1. Read the site-specific details first (before we start deleting things).
-  const fields = rules.fields($);
+  const fields = rules.fields($, pageUrl);
   const title = clean(rules.title($) || $('h1').first().text() || $('title').first().text());
 
   // 2. Throw away the junk.
@@ -35,6 +38,7 @@ function cleanHtml(html, siteName) {
   // main article is kept, because it often holds the book title.
   $('header, footer').filter((_, el) => $(el).parents('main, article').length === 0).remove();
   for (const selector of rules.remove) $(selector).remove();
+  if (rules.cleanup) rules.cleanup($);
   $('*').contents().filter((_, n) => n.type === 'comment').remove();
 
   // 3. Walk through the main part of the page, top to bottom, collecting blocks.
@@ -61,9 +65,15 @@ function walk($, parent, blocks) {
     if (/^h[1-6]$/.test(tag)) {
       const t = clean(el.text());
       if (t) blocks.push({ type: 'heading', level: Number(tag[1]), text: t });
-    } else if (tag === 'p' || tag === 'pre' || tag === 'blockquote') {
+    } else if (tag === 'p') {
       const t = clean(el.text());
       if (t) blocks.push({ type: 'paragraph', text: t });
+    } else if (tag === 'blockquote') {
+      const t = clean(el.text());
+      if (t) blocks.push({ type: 'quote', text: t });
+    } else if (tag === 'pre') {
+      const t = el.text().replace(/\s+$/, '').replace(/^\n+/, ''); // keep the spaces inside code
+      if (t.trim()) blocks.push({ type: 'code', text: t });
     } else if (tag === 'ul' || tag === 'ol') {
       const items = el.children('li').map((_, li) => clean($(li).text())).get().filter(Boolean);
       if (items.length) blocks.push({ type: 'list', ordered: tag === 'ol', items });
