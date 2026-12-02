@@ -3,17 +3,6 @@
 //   isDocument(url) -> a book page (later cleaned and saved as a document)
 // Any link that is neither is ignored (menus, login, social media, other websites...).
 
-const OBP_AUTHORS = [
-  'Austen, Jane, 1775-1817',
-  'Dickens, Charles, 1812-1870',
-  'Twain, Mark, 1835-1910',
-  'Doyle, Arthur Conan, 1859-1930',
-  'Wells, H. G. (Herbert George), 1866-1946',
-  'Shelley, Mary Wollstonecraft, 1797-1851',
-  'Wilde, Oscar, 1854-1900',
-  'Brontë, Charlotte, 1816-1855',
-];
-
 const SITES = {
   standardebooks: {
     name: 'standardebooks',
@@ -31,12 +20,22 @@ const SITES = {
   onlinebooks: {
     name: 'onlinebooks',
     host: 'onlinebooks.library.upenn.edu',
-    // Author pages of classic writers (many also appear on Standard Ebooks)
-    startUrls: OBP_AUTHORS.map(
-      (name) => `https://onlinebooks.library.upenn.edu/webbin/book/lookupname?key=${encodeURIComponent(name)}`
-    ),
-    isListing: (u) => u.pathname === '/webbin/book/lookupname',
+    // The list of ALL books by title: 25 books per page and a "next>" link at the bottom.
+    // It goes on for thousands of pages -> this is our "pagination with 150+ pages" site.
+    startUrls: ['https://onlinebooks.library.upenn.edu/webbin/book/browse?type=title&key=A&c=c'],
+    isListing: (u) => {
+      const p = u.searchParams;
+      return (
+        u.pathname === '/webbin/book/browse' &&
+        p.get('type') === 'title' &&
+        p.get('c') === 'c' &&
+        (p.has('index') || p.get('key') === 'A') // the "next>" pages (not the A-Z letter jumps)
+      );
+    },
     isDocument: (u) => u.pathname === '/webbin/book/lookupid' && /^olbp\d+$/.test(u.searchParams.get('key') || ''),
+    // Each list page links to 25 books. Taking only 1 book per list page lets us walk
+    // 150+ list pages and still collect 150 books in about 25 minutes (5 seconds per page).
+    maxDocsPerListing: 1,
   },
 
   books: {
