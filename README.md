@@ -1,0 +1,166 @@
+# Book Scraper — Web Scraper Phase 1
+
+A crawler that **extracts, cleans, versions and serves** book data from three static websites,
+with an authenticated API (Swagger docs) and a small web UI called *The Reading Room*.
+
+| Site | What we take | Notes |
+|---|---|---|
+| [Standard Ebooks](https://standardebooks.org/ebooks) | book pages (author, subjects, word count, reading ease…) | listing pages `/ebooks?page=N` |
+| [The Online Books Page](https://onlinebooks.library.upenn.edu/) | book records (author, subjects, links to free copies) | **the 150+ page pagination site**: the title browse list (“next>” pages) |
+| [Books to Scrape](https://books.toscrape.com/) | book pages (price, stock, rating, UPC, product table) | the one allowed scraping sandbox |
+
+Theme: **book catalogs**. The three sites share titles and authors, so Phase 2 can combine them.
+
+---
+
+## Quick start
+
+You need **Node.js 20+** and **PostgreSQL 14+** running locally.
+
+```bash
+npm install
+cp .env.example .env          # then edit .env: database password, JWT secret, two account passwords
+npm run db:create             # creates the "scraper" database (once)
+npm run db:setup              # creates the tables and the admin + viewer accounts
+npm start                     # API + web UI on http://localhost:3000
+```
+
+- Web UI: <http://localhost:3000> — log in with the admin or viewer account from `.env`
+- API docs (Swagger): <http://localhost:3000/docs>
+- Health check (no login): <http://localhost:3000/health>
+
+Start a crawl from the dashboard (admin), or from the command line:
+
+```bash
+npm run crawl                                  # full crawl of the 3 sites (resumes an unfinished one)
+npm run crawl -- --new --max-pages 320         # new crawl, up to 320 pages per site
+npm run crawl -- --sites books --max-pages 20  # one site only
+npm run crawl -- --mode incremental            # re-crawl known pages; only changed ones get a new version
+```
+
+Press **Ctrl+C** once to stop safely; running `npm run crawl` again resumes from where it stopped.
+
+## All commands
+
+| Command | What it does |
+|---|---|
+| `npm start` | API + web UI (port from `PORT`, default 3000) |
+| `npm test` | unit tests (saved HTML / robots.txt files, no live sites) |
+| `npm run db:create` | create the database named in `DATABASE_URL` |
+| `npm run db:setup` | create tables + first accounts (safe to run again) |
+| `npm run db:reset` | delete all crawled data, **keep the user accounts** |
+| `npm run crawl -- [options]` | command-line crawler (`--new`, `--sites a,b`, `--max-pages N`, `--max-depth N`, `--mode full\|incremental`) |
+| `npm run export [-- --limit N]` | write cleaned documents to `exports/<site>.json` |
+| `npm run demo-server` | local test site on port 4000 (failures + versioning demo) |
+| `npm run user -- list` / `add <name> <password> <admin\|viewer>` | manage accounts |
+
+## Settings (`.env`)
+
+All settings come from environment variables (see [.env.example](.env.example)). No secrets are in the repository.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | — | PostgreSQL connection string |
+| `USER_AGENT` | `BookScraperBot/1.0 (…contact…)` | how the crawler introduces itself (with a contact address) |
+| `JWT_SECRET` | — | secret used to sign login tokens |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD`, `VIEWER_USERNAME` / `VIEWER_PASSWORD` | — | first two accounts, created by `db:setup` |
+| `PORT` | 3000 | API port |
+| `REQUEST_DELAY_MS` | 1000 | minimum wait between two requests to the same site (a site's `Crawl-delay` wins if longer) |
+| `REQUEST_TIMEOUT_MS` | 15000 | give up on a request after this long |
+| `MAX_ATTEMPTS` | 3 | tries per URL before it goes to `failed_urls` |
+| `RETRY_BASE_DELAY_MS` | 1000 | first retry wait; doubles each time (1 s, 2 s, 4 s…) |
+| `MAX_PAGES` / `MAX_DEPTH` | 150 / 3 | default crawl limits per site |
+
+## How it works (short)
+
+```
+start URLs ─► pages table (the frontier + "seen" set, UNIQUE normalized url)
+                 │  next queued URL of each site
+                 ▼
+           processUrl(url)
+             1. robots.txt allowed?            no ─► status "blocked"
+             2. wait for the per-site delay
+             3. fetch (retry 429/503/timeout with backoff + Retry-After)
+                                               still failing ─► failed_urls, crawl continues
+             4. save raw HTML, status code, fetch time
+             5. clean ─► blocks (headings, paragraphs, lists, tables) + site fields
+             6. validate with Zod                invalid ─► pages.reject_reason
+             7. content hash changed? ─► new version (old versions kept)
+             8. save links, queue new ones
+           all of 4–8 in ONE transaction, upserts on the normalized URL (idempotent)
+```
+
+The full report (architecture diagram, URL-life flowchart, data model, choices, compliance) is in the PDF report.
+
+### Where each requirement lives
+
+| Requirement | Code |
+|---|---|
+| fetching, User-Agent, timeout | [src/fetcher.js](src/fetcher.js) |
+| URL normalization, link extraction | [src/url.js](src/url.js), [src/links.js](src/links.js) |
+| site maps (what to follow), domain limit | [src/sites.js](src/sites.js) |
+| robots.txt (+ Crawl-delay) | [src/robots.js](src/robots.js) |
+| per-domain rate limit | [src/rateLimiter.js](src/rateLimiter.js) |
+| retries, backoff, Retry-After | [src/retry.js](src/retry.js) |
+| frontier, depth/page limits, resume, `processUrl` | [src/crawler.js](src/crawler.js) |
+| cleaning, site-specific fields | [src/cleaner.js](src/cleaner.js), [src/siteRules.js](src/siteRules.js) |
+| schema validation (Zod) | [src/validate.js](src/validate.js) |
+| hashing, versioning, tables, removed pages | [src/storage.js](src/storage.js) |
+| database schema (8 tables) | [db/schema.sql](db/schema.sql) |
+| API, roles, Swagger | [src/api.js](src/api.js), [src/auth.js](src/auth.js), [src/openapi.js](src/openapi.js) |
+| web UI | [public/](public/) |
+
+## API
+
+Every endpoint except `/health` needs a token: `POST /auth/login` with `{"username","password"}`,
+then send `Authorization: Bearer <token>`. Try it all from <http://localhost:3000/docs>.
+
+| Endpoint | Role | Purpose |
+|---|---|---|
+| `POST /crawls` | admin | start a crawl (`full` or `incremental`) |
+| `GET /crawls`, `GET /crawls/:id` | viewer | crawl progress and errors |
+| `GET /pages/:id/raw` | viewer | raw HTML and fetch details |
+| `GET /documents`, `GET /documents/:id` | viewer | cleaned documents (filter by `site`, `title`, `removed`; paginated with `page`, `pageSize`) |
+| `GET /documents/:id/versions` | viewer | version history with change summaries |
+| `GET /search?q=&site=` | viewer | full-text search (PostgreSQL `tsvector` + GIN index) with highlighted snippets |
+| `GET /sites` | viewer | the three sites and their document counts |
+| `GET /failed`, `POST /failed/:id/retry` | admin | failed URLs, and retry one |
+| `GET /health` | public | database status, running crawl, queue length, active workers |
+
+## Demonstrating failures and versioning
+
+Start the local test site in a second terminal: `npm run demo-server` (port 4000).
+
+| Scenario | How to see it |
+|---|---|
+| 429 / 503 / timeout | `npm run crawl -- --new --sites demo` — `/flaky` fails twice then works (Retry-After honored), `/slow` times out and is retried |
+| a URL that always fails | `/always-fails` ends in `failed_urls` after 3 tries; the crawl carries on (see `GET /failed` or the dashboard) |
+| Ctrl+C / crash | `npm run crawl -- --new --max-pages 30`, press Ctrl+C, then `npm run crawl`: it resumes, no page is fetched twice, no duplicate rows |
+| versioning | edit a price in `demo-site/books/the-time-machine.html`, run `npm run crawl -- --mode incremental --sites demo`: only that book gets version 2 |
+
+## Sample data export
+
+`exports/` holds `standardebooks.json`, `onlinebooks.json` and `books.json` (100+ cleaned documents per site).
+Each document has its blocks, site fields, content hash, crawl time, version, tables (rows and columns),
+links and full version history. Documents with several versions come first in each file.
+
+## Why Node.js
+
+**Node.js (JavaScript)** was chosen over **Python**: a crawler mostly *waits* for the network, and Node's
+built-in `fetch` and async/await make that simple without extra libraries. The API, the crawler and the
+web UI are all in one language, and Cheerio gives a jQuery-like HTML parser. Python (requests +
+BeautifulSoup + FastAPI) would work just as well, but would mean two languages once the browser UI is added.
+
+## Compliance
+
+- Every URL is checked against the site's `robots.txt` before fetching. If robots.txt cannot be read,
+  nothing is fetched from that site (tried again after a minute).
+- A descriptive User-Agent with a contact address is sent on every request.
+- At most one request per second per site, or the site's `Crawl-delay` if longer (The Online Books Page asks for 5 s).
+- No logins, paywalls or CAPTCHAs are crawled, and no bot-detection is bypassed.
+
+## Tests
+
+`npm test` — URL normalization, robots.txt rules, rate limiter, retries/backoff, HTML cleaning,
+change detection (versioning), link extraction and login roles. They use saved files in
+[test/fixtures](test/fixtures), never live sites.
