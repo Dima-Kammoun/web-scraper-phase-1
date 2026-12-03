@@ -140,7 +140,8 @@ Start the local test site in a second terminal: `npm run demo-server` (port 4000
 
 ## Sample data export
 
-`exports/` holds `standardebooks.json`, `onlinebooks.json` and `books.json` (100+ cleaned documents per site).
+`exports/` holds `standardebooks.json` (319 documents), `onlinebooks.json` (140) and `books.json` (316), plus `demo.json`
+(the local demo site, with *The Time Machine* in 3 versions).
 Each document has its blocks, site fields, content hash, crawl time, version, tables (rows and columns),
 links and full version history. Documents with several versions come first in each file.
 

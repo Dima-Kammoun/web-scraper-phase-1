@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Web Scraper Phase 1 — Report</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.45 "Segoe UI", Arial, sans-serif; color: #1d2433; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 2pt; color: #1f3a5f; }
+  .sub { color: #5b6473; margin: 0 0 14pt; }
+  h2 { font-size: 14pt; color: #1f3a5f; border-bottom: 1.5pt solid #1f3a5f; padding-bottom: 2pt; margin: 18pt 0 8pt; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.5pt; }
+  tr { break-inside: avoid; }
+  th { background: #1f3a5f; color: #fff; text-align: left; padding: 4pt 6pt; font-weight: 600; }
+  td { border-bottom: 0.75pt solid #d5dae2; padding: 4pt 6pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #f4f6f9; }
+  code { font: 9pt Consolas, monospace; background: #eef1f5; padding: 0 2pt; border-radius: 2pt; }
+  figure { margin: 6pt 0 10pt; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 9pt; color: #5b6473; margin-top: 3pt; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+  .meta { display: flex; gap: 18pt; font-size: 9.5pt; color: #5b6473; margin-bottom: 6pt; }
+  .page-break { break-before: page; }
+  .note { background: #f4f6f9; border-left: 3pt solid #1f3a5f; padding: 5pt 8pt; margin: 6pt 0; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<h1>Web Scraper — Phase 1</h1>
+<p class="sub">Crawling, cleaning, versioning and serving book-catalog data from three static websites</p>
+<div class="meta">
+  <span><b>Author:</b> Dima Kammoun</span>
+  <span><b>Repository:</b> github.com/Dima-Kammoun/web-scraper-phase-1</span>
+  <span><b>Date:</b> 3 December 2026</span>
+</div>
+
+<!-- ============================================================ -->
+<h2>1. Theme and sites</h2>
+<p>The theme is <b>book catalogs</b>. The three sites describe many of the same classic titles and authors, which gives
+Phase 2 something to combine across sites (for example “which free editions of <i>Pride and Prejudice</i> exist, and what
+do they cost elsewhere?”).</p>
+<table>
+  <tr><th style="width:21%">Site</th><th style="width:30%">Pages crawled</th><th>Structured fields kept</th><th style="width:13%">Documents</th></tr>
+  <tr><td><b>Standard Ebooks</b><br>standardebooks.org</td>
+      <td>Listing <code>/ebooks?page=N</code> → book pages <code>/ebooks/author/title</code></td>
+      <td>author, description, subjects, word count, reading ease, release date, source links</td><td id="n-se">319</td></tr>
+  <tr><td><b>The Online Books Page</b><br>onlinebooks.library.upenn.edu</td>
+      <td>Title browse list (25 titles/page, “next&gt;” link) — <b>the 150+ page pagination site</b> → book records <code>lookupid?key=olbpN</code></td>
+      <td>author, subjects, available editions and their links</td><td id="n-obp">140</td></tr>
+  <tr><td><b>Books to Scrape</b><br>books.toscrape.com</td>
+      <td>Listing <code>/catalogue/page-N.html</code> → book pages (the one allowed sandbox)</td>
+      <td>price, availability, star rating, UPC, category, the “Product Information” <b>table</b></td><td id="n-bts">316</td></tr>
+</table>
+<p>The Online Books Page title list runs through the whole catalogue (thousands of pages). To walk 150+ list pages in
+reasonable time under its 5-second crawl delay, the crawler follows every “next&gt;” link but takes only one book per
+list page (<code>maxDocsPerListing: 1</code> in <code>src/sites.js</code>). A fourth, local <b>demo site</b>
+(<code>npm run demo-server</code>) exists only to demonstrate failures and versioning; it is never crawled by default.</p>
+<p>Sites considered and rejected: <b>LibriVox</b> (book lists are loaded by JavaScript, so a plain HTTP fetch sees only a
+handful of links), <b>Project Gutenberg</b> (asks robots not to crawl its pages), <b>Goodreads</b> (terms forbid scraping),
+<b>Open Textbook Library</b> (<code>Crawl-delay: 120</code> would make 100 pages take over 3 hours).</p>
+
+<!-- ============================================================ -->
+<h2>2. Architecture and the life of a URL</h2>
+<p>Everything runs in <b>one Node.js process</b> (the API server also runs crawls started from the UI; the command-line
+crawler is an alternative entry point to the same code). PostgreSQL is the single source of truth: it holds the frontier,
+the “seen” set, raw HTML, cleaned documents and versions — so a crash loses nothing that was committed.</p>
+
+<figure>
+<svg width="680" height="360" viewBox="0 0 680 360" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f3a5f"/></marker></defs>
+  <style>.b{fill:#fff;stroke:#1f3a5f;stroke-width:1.4}.h{fill:#e8eef6;stroke:#1f3a5f;stroke-width:1.4}.s{font-size:9.5px;fill:#5b6473}.l{stroke:#1f3a5f;stroke-width:1.3;fill:none;marker-end:url(#a)}.tb{font-size:12px;font-weight:600;fill:#1f3a5f}</style>
+  <rect class="b" x="10" y="32" width="140" height="58" rx="6"/>
+  <text class="tb" x="80" y="54" text-anchor="middle">Browser</text>
+  <text class="s" x="80" y="70" text-anchor="middle">Reading Room UI</text>
+  <text class="s" x="80" y="82" text-anchor="middle">(public/, polling)</text>
+  <rect class="b" x="10" y="190" width="140" height="58" rx="6"/>
+  <text class="tb" x="80" y="212" text-anchor="middle">CLI</text>
+  <text class="s" x="80" y="228" text-anchor="middle">npm run crawl</text>
+  <text class="s" x="80" y="240" text-anchor="middle">(Ctrl+C = safe stop)</text>
+  <rect x="190" y="8" width="300" height="272" rx="8" fill="#f7f9fc" stroke="#9aa6b8" stroke-dasharray="5 4"/>
+  <text class="s" x="200" y="24">one Node.js process</text>
+  <rect class="h" x="210" y="32" width="260" height="56" rx="6"/>
+  <text class="tb" x="340" y="52" text-anchor="middle">API — Express 5</text>
+  <text class="s" x="340" y="67" text-anchor="middle">JWT login · admin / viewer roles</text>
+  <text class="s" x="340" y="80" text-anchor="middle">Swagger at /docs · full-text search</text>
+  <rect class="h" x="210" y="112" width="260" height="56" rx="6"/>
+  <text class="tb" x="340" y="132" text-anchor="middle">Crawler — processUrl(url)</text>
+  <text class="s" x="340" y="147" text-anchor="middle">frontier · robots.txt · rate limiter</text>
+  <text class="s" x="340" y="160" text-anchor="middle">retry + backoff · failed_urls</text>
+  <rect class="h" x="210" y="192" width="260" height="76" rx="6"/>
+  <text class="tb" x="340" y="212" text-anchor="middle">Processing</text>
+  <text class="s" x="340" y="227" text-anchor="middle">Cheerio cleaner → blocks + site fields</text>
+  <text class="s" x="340" y="240" text-anchor="middle">Zod validation · SHA-256 content hash</text>
+  <text class="s" x="340" y="253" text-anchor="middle">versions · tables · links</text>
+  <path d="M550 40 v210 a55 14 0 0 0 110 0 v-210" class="b"/>
+  <ellipse class="b" cx="605" cy="40" rx="55" ry="14"/>
+  <text class="tb" x="605" y="105" text-anchor="middle">PostgreSQL</text>
+  <text class="s" x="605" y="123" text-anchor="middle">pages (frontier,</text>
+  <text class="s" x="605" y="136" text-anchor="middle">seen set, raw HTML)</text>
+  <text class="s" x="605" y="152" text-anchor="middle">documents</text>
+  <text class="s" x="605" y="165" text-anchor="middle">versions · tables</text>
+  <text class="s" x="605" y="178" text-anchor="middle">links · failed_urls</text>
+  <text class="s" x="605" y="191" text-anchor="middle">users · crawls</text>
+  <text class="s" x="605" y="207" text-anchor="middle">GIN search index</text>
+  <rect class="b" x="230" y="300" width="220" height="52" rx="6"/>
+  <text class="tb" x="340" y="320" text-anchor="middle">3 websites (+ local demo site)</text>
+  <text class="s" x="340" y="336" text-anchor="middle">robots.txt checked first · ≥1 request/s per site</text>
+  <path class="l" d="M150 60 H208"/>
+  <text class="s" x="154" y="54">HTTP + JWT</text>
+  <path class="l" d="M150 219 H198 V145 H208"/>
+  <path class="l" d="M340 88 V110"/>
+  <text class="s" x="345" y="103">POST /crawls</text>
+  <path class="l" d="M340 168 V190"/>
+  <path class="l" d="M340 280 V298"/>
+  <text class="s" x="346" y="293">crawler: HTTP GET</text>
+  <path class="l" d="M470 60 H548"/><text class="s" x="476" y="54">read / search</text>
+  <path class="l" d="M470 140 H548"/><text class="s" x="476" y="134">frontier</text>
+  <path class="l" d="M470 230 H548"/><text class="s" x="476" y="224">1 transaction</text>
+</svg>
+<figcaption>Figure 1 — Architecture. Browser and CLI both drive the same crawler code; all state lives in PostgreSQL.</figcaption>
+</figure>
+
+<figure>
+<svg width="680" height="430" viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f3a5f"/></marker></defs>
+  <style>.p{fill:#e8eef6;stroke:#1f3a5f;stroke-width:1.3}.d{fill:#fff7e6;stroke:#b7791f;stroke-width:1.3}.e{fill:#fdecec;stroke:#b83232;stroke-width:1.3}.g{fill:#e9f6ee;stroke:#2f7d4f;stroke-width:1.3}.t{font-size:10.5px;fill:#1d2433}.s{font-size:9.5px;fill:#5b6473}.l{stroke:#1f3a5f;stroke-width:1.2;fill:none;marker-end:url(#f)}</style>
+  <!-- main column x=230 -->
+  <rect class="p" x="160" y="5" width="170" height="30" rx="15"/><text class="t" x="245" y="24" text-anchor="middle">URL found on a page / start URL</text>
+  <rect class="p" x="160" y="48" width="170" height="30" rx="4"/><text class="t" x="245" y="61" text-anchor="middle">normalize · same site? fits</text><text class="t" x="245" y="73" text-anchor="middle">site map? depth/page limit?</text>
+  <rect class="p" x="160" y="91" width="170" height="28" rx="4"/><text class="t" x="245" y="109" text-anchor="middle">upsert into pages (status queued)</text>
+  <polygon class="d" points="245,132 330,152 245,172 160,152"/><text class="t" x="245" y="156" text-anchor="middle">robots.txt allows?</text>
+  <rect class="p" x="160" y="185" width="170" height="28" rx="4"/><text class="t" x="245" y="203" text-anchor="middle">wait per-site delay (≥1 s)</text>
+  <rect class="p" x="160" y="226" width="170" height="28" rx="4"/><text class="t" x="245" y="244" text-anchor="middle">HTTP GET (15 s timeout)</text>
+  <polygon class="d" points="245,267 340,289 245,311 150,289"/><text class="t" x="245" y="286" text-anchor="middle">429 / 5xx / timeout /</text><text class="t" x="245" y="298" text-anchor="middle">connection error?</text>
+  <rect class="g" x="160" y="330" width="170" height="44" rx="4"/><text class="t" x="245" y="344" text-anchor="middle">ONE transaction: raw HTML,</text><text class="t" x="245" y="357" text-anchor="middle">clean → validate → hash →</text><text class="t" x="245" y="370" text-anchor="middle">version? · links · status done</text>
+  <rect class="p" x="160" y="392" width="170" height="28" rx="15"/><text class="t" x="245" y="410" text-anchor="middle">new links → back to the top</text>
+  <path class="l" d="M245 35 V46"/><path class="l" d="M245 78 V89"/><path class="l" d="M245 119 V130"/>
+  <path class="l" d="M245 172 V183"/><text class="s" x="250" y="181">yes</text>
+  <path class="l" d="M245 213 V224"/><path class="l" d="M245 254 V265"/>
+  <path class="l" d="M245 311 V328"/><text class="s" x="250" y="323">no (2xx, 3xx, 404…)</text>
+  <path class="l" d="M245 374 V390"/>
+  <!-- left: off-site -->
+  <rect class="p" x="10" y="48" width="120" height="30" rx="4"/><text class="t" x="70" y="67" text-anchor="middle">ignored</text>
+  <path class="l" d="M160 63 H132"/><text class="s" x="134" y="58">no</text>
+  <!-- left: blocked -->
+  <rect class="e" x="10" y="138" width="120" height="30" rx="4"/><text class="t" x="70" y="157" text-anchor="middle">status = blocked</text>
+  <path class="l" d="M160 152 H132"/><text class="s" x="140" y="147">no</text>
+  <!-- right: retry loop -->
+  <polygon class="d" points="460,267 545,289 460,311 375,289"/><text class="t" x="460" y="286" text-anchor="middle">attempt &lt; 3 ?</text><text class="s" x="460" y="298" text-anchor="middle">(MAX_ATTEMPTS)</text>
+  <path class="l" d="M340 289 H373"/><text class="s" x="344" y="283">yes</text>
+  <rect class="p" x="390" y="185" width="200" height="56" rx="4"/>
+  <text class="t" x="490" y="202" text-anchor="middle">wait: Retry-After if sent,</text>
+  <text class="t" x="490" y="216" text-anchor="middle">else backoff 1 s, 2 s, 4 s…</text>
+  <text class="s" x="490" y="231" text-anchor="middle">(capped at 60 s)</text>
+  <path class="l" d="M460 267 V243"/><text class="s" x="466" y="258">yes</text>
+  <path class="l" d="M390 213 H350 V240 H332"/>
+  <rect class="e" x="390" y="330" width="200" height="44" rx="4"/><text class="t" x="490" y="347" text-anchor="middle">failed_urls: URL, last error,</text><text class="t" x="490" y="361" text-anchor="middle">attempts · page = failed · crawl goes on</text>
+  <path class="l" d="M460 311 V328"/><text class="s" x="466" y="323">no</text>
+  <!-- right side notes -->
+  <rect class="e" x="560" y="390" width="0" height="0"/>
+  <text class="s" x="350" y="400">404 / 410 → document marked removed (kept)</text>
+  <text class="s" x="350" y="413">invalid document → pages.reject_reason</text>
+  <text class="s" x="350" y="426">same hash → “unchanged”, no new version</text>
+</svg>
+<figcaption>Figure 2 — The life of a URL, including retries. Steps inside the green box commit together or not at all.</figcaption>
+</figure>
+
+<p><b>Single entry point.</b> The crawler is written around <code>processUrl(page)</code>: it fetches, stores and returns
+the new links. The crawl loop only picks the next queued URL for each site and calls it, so in Phase 2 the same function
+can become a queue job handler. The rate limiter and robots checker are small classes behind narrow interfaces, ready to
+be swapped for Redis-backed versions when there are several workers.</p>
+
+<!-- ============================================================ -->
+<h2 class="page-break">3. Data model and versioning</h2>
+<table>
+  <tr><th style="width:18%">Table</th><th style="width:40%">Purpose</th><th>Key columns / constraints</th></tr>
+  <tr><td><code>crawls</code></td><td>One row per crawl: mode, sites, limits, counters, status</td><td><code>mode</code> full | incremental; <code>status</code> running | finished | stopped | failed</td></tr>
+  <tr><td><code>pages</code></td><td><b>Frontier + “seen” set + raw store</b>: every URL ever discovered, its raw HTML, HTTP status and fetch time</td><td><code>url UNIQUE</code> (normalized); <code>status</code> queued | done | failed | blocked; <code>depth</code>, <code>crawl_id</code>, <code>content_hash</code>, <code>removed</code>, <code>reject_reason</code></td></tr>
+  <tr><td><code>documents</code></td><td>The cleaned, <b>latest</b> version of each page</td><td><code>page_id UNIQUE</code>; title, <code>blocks</code> (JSONB, in page order), <code>fields</code> (JSONB, site-specific), <code>content_hash</code>, <code>version</code>, <code>crawled_at</code>, <code>removed</code>; generated <code>search_vector</code> + GIN index</td></tr>
+  <tr><td><code>document_versions</code></td><td><b>Every version ever seen</b>; never updated or deleted</td><td><code>UNIQUE (document_id, version)</code>; full blocks, fields and hash of that version</td></tr>
+  <tr><td><code>doc_tables</code></td><td>HTML tables as rows and columns, per version</td><td><code>headers</code> JSON array, <code>rows</code> array of arrays; <code>UNIQUE (document_id, version, table_index)</code></td></tr>
+  <tr><td><code>links</code></td><td>Every link on every page</td><td><code>source_page_id</code>, <code>target_url</code>, <code>link_text</code>; <code>UNIQUE</code> on all three; index on target (for “linked from”)</td></tr>
+  <tr><td><code>failed_urls</code></td><td>URLs that still failed after all retries</td><td><code>url UNIQUE</code>, <code>last_error</code>, <code>attempts</code>, <code>crawl_id</code>, <code>failed_at</code></td></tr>
+  <tr><td><code>users</code></td><td>API / UI accounts</td><td><code>username UNIQUE</code>, scrypt <code>password_hash</code> with salt, <code>role</code> admin | viewer</td></tr>
+</table>
+
+<h3>Structure, not a text blob</h3>
+<p>The cleaner (Cheerio, <code>src/cleaner.js</code>) first removes <code>script</code>, <code>style</code>,
+<code>nav</code>, <code>header</code>, <code>footer</code>, ads and site-specific noise (for example the “recently viewed”
+box on Books to Scrape, which changes on every visit). It then walks the main content <b>in order</b> and emits typed
+blocks: <code>heading</code> (with level), <code>paragraph</code>, <code>list</code>, <code>table</code>,
+<code>quote</code>, <code>code</code>. Site rules (<code>src/siteRules.js</code>) add structured
+fields such as <code>price</code>, <code>rating</code> or <code>wordCount</code>. Every document is validated with
+<b>Zod</b> (<code>src/validate.js</code>): it must have a valid URL, site, a non-empty title, at least one well-formed
+block, a 64-character SHA-256 hash and a crawl time, and its site fields must match that site’s rules (for example a
+non-negative price and a UPC on Books to Scrape). The ID and version are assigned by the database, which enforces them with
+<code>NOT NULL</code> and <code>UNIQUE</code> constraints. A document that fails is not stored; the reason is saved in <code>pages.reject_reason</code>
+and counted in <code>crawls.pages_rejected</code>.</p>
+
+<h3>Versioning</h3>
+<ul>
+  <li>The <b>content hash</b> is SHA-256 of the <i>cleaned</i> title, blocks and fields — not of the raw HTML. Changing
+      ads, tracking scripts or “recently viewed” boxes therefore does <b>not</b> create fake versions.</li>
+  <li>Same hash as the stored document → only <code>removed = false</code> is refreshed; the crawl counts it as
+      <i>unchanged</i>.</li>
+  <li>Different hash → <code>documents.version</code> is incremented, the new content is written, and a new row is
+      appended to <code>document_versions</code> (with its tables in <code>doc_tables</code>). Old versions stay.</li>
+  <li>HTTP 404 / 410 → the document is marked <code>removed = true</code>; nothing is deleted. If the page comes back
+      it is un-marked.</li>
+  <li><code>GET /documents/:id/versions</code> lists the history with a summary of what changed compared with the previous version (title, content, and which fields).</li>
+</ul>
+<div class="note"><b>Demonstrated:</b> the demo page <i>The Time Machine</i> was crawled three times: as published
+(v1), after changing a price in its table (v2), and after adding a paragraph (v3). In each incremental re-crawl the other
+pages were reported <i>unchanged</i> and got no new version. The export contains this document with all three versions.</div>
+
+<!-- ============================================================ -->
+<h2>4. Technology choices</h2>
+<table>
+  <tr><th style="width:17%">Need</th><th style="width:22%">Chosen</th><th style="width:20%">Rejected</th><th>Why</th></tr>
+  <tr><td>Language</td><td><b>Node.js</b> (JavaScript)</td><td>Python</td><td>A crawler mostly waits on the network; Node’s built-in <code>fetch</code> and async/await handle that without extra libraries. One language for crawler, API and browser UI. Python (requests + BeautifulSoup + FastAPI) would work equally well but means two languages once a browser UI exists.</td></tr>
+  <tr><td>Database</td><td><b>PostgreSQL</b></td><td>MongoDB</td><td>The data is relational (pages → documents → versions → tables, links), the frontier needs <code>UNIQUE</code> + <code>ON CONFLICT</code> upserts and transactions for idempotency, and Postgres has built-in full-text search with a GIN index. JSONB still allows flexible blocks and fields. MongoDB would need a separate search engine for a real index and makes multi-table transactions less natural.</td></tr>
+  <tr><td>HTML parsing</td><td><b>Cheerio</b></td><td>jsdom</td><td>Fast, jQuery-like selectors, no browser emulation. jsdom builds a full DOM and can run scripts — slower and unnecessary for static HTML.</td></tr>
+  <tr><td>Validation</td><td><b>Zod</b></td><td>Database constraints only</td><td>Gives a readable reason per invalid document (stored in <code>reject_reason</code>) before anything is written. The schema also keeps <code>NOT NULL</code>/<code>CHECK</code>/<code>UNIQUE</code> constraints as a second safety net.</td></tr>
+  <tr><td>API</td><td><b>Express 5</b></td><td>Fastify</td><td>The most widely documented Node web framework; Express 5 forwards errors from async handlers. Fastify is faster but performance is not the bottleneck here — the 1 request/second crawl delay is.</td></tr>
+  <tr><td>Auth</td><td><b>JWT</b> (12 h) + scrypt</td><td>Server sessions</td><td>Stateless tokens fit an API used by both Swagger and the UI and will work unchanged with several API instances later. Passwords are hashed with Node’s built-in scrypt (no native bcrypt build on Windows).</td></tr>
+  <tr><td>Search</td><td><b>Postgres <code>tsvector</code></b> + GIN, <code>ts_headline</code></td><td>Elasticsearch</td><td>A real inverted index with ranking (title weighted above body) and highlighted snippets, without running another service. <code>LIKE '%term%'</code> was explicitly ruled out.</td></tr>
+  <tr><td>Web UI</td><td><b>Plain HTML/CSS/JS</b> served by the API</td><td>React</td><td>Four views with polling need no build step or framework; nothing extra to install, and it is served from the same origin as the API.</td></tr>
+  <tr><td>Tests</td><td><b><code>node:test</code></b></td><td>Jest</td><td>Built into Node, zero configuration. Tests use saved HTML / robots.txt fixtures, never live sites.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>5. Failure handling</h2>
+<table>
+  <tr><th style="width:24%">Scenario</th><th>What the crawler does</th><th style="width:24%">Shown with</th></tr>
+  <tr><td><b>429 / 500 / 502 / 503 / 504, timeout, connection error</b></td>
+      <td>Retried up to <code>MAX_ATTEMPTS</code> (3). Wait = <code>Retry-After</code> (seconds or HTTP date) if the server sent one, otherwise exponential backoff 1 s, 2 s, 4 s … capped at 60 s. Each request has a 15 s timeout (<code>AbortSignal.timeout</code>). A 404 is a final answer, not retried.</td>
+      <td>Demo <code>/flaky</code>: 503, then 429 with <code>Retry-After: 3</code>, then 200 — log shows “retrying in 1s”, “retrying in 3s”, then success. Unit tests in <code>retry.test.js</code>.</td></tr>
+  <tr><td><b>A URL that always fails</b></td>
+      <td>After the last attempt it is upserted into <code>failed_urls</code> (URL, last error, attempts, crawl) and the page is marked <code>failed</code>. The crawl continues with the next URL. Admins see the list in <code>GET /failed</code> / the dashboard and can retry one with <code>POST /failed/:id/retry</code>.</td>
+      <td>Demo <code>/always-fails</code> (always 503) and <code>/slow</code> (timeout): both end in <code>failed_urls</code>; the crawl finishes normally.</td></tr>
+  <tr><td><b>Crawler stops mid-crawl</b> (Ctrl+C or crash)</td>
+      <td>The frontier is the <code>pages</code> table, so nothing is in memory only. Ctrl+C sets a flag: the current page finishes and the crawl is marked <code>stopped</code>; a second Ctrl+C exits at once. <code>npm run crawl</code> finds the newest <code>running</code>/<code>stopped</code> crawl and continues with its <code>queued</code> pages. Pages already <code>done</code> are not fetched again.</td>
+      <td>Start a crawl, press Ctrl+C, run <code>npm run crawl</code> again: “Resuming crawl #N”, counters continue, no duplicate rows.</td></tr>
+</table>
+<h3>Idempotent writes</h3>
+<p>All writes for one page (raw HTML, document, version, tables, links, status = done) happen in <b>one database
+transaction</b>. If the process dies halfway, the transaction is rolled back and the page is still <code>queued</code>,
+so it is simply processed again. Every insert is an upsert on a natural key: <code>pages.url</code>,
+<code>documents.page_id</code>, <code>(document_id, version)</code>, <code>(document_id, version, table_index)</code>,
+<code>(source_page_id, target_url, link_text)</code>, <code>failed_urls.url</code>. Processing the same URL twice therefore
+gives exactly the same rows as processing it once — the property a job queue will rely on in Phase 2.</p>
+<h3>robots.txt failures</h3>
+<p>If a robots.txt cannot be read (5xx or network error, even after retries), the site is treated as “disallow all”
+— the safe default. This decision is only cached for one minute, so a short network hiccup cannot block a whole site for
+an entire crawl; a successfully read robots.txt is cached for the whole run. Pages marked <code>blocked</code> are given
+another chance in the next crawl, because they are checked against robots.txt again before any fetch.</p>
+
+<!-- ============================================================ -->
+<h2>6. Compliance</h2>
+<p>Every request sends the User-Agent <code>BookScraperBot/1.0 (student project; contact: https://github.com/Dima-Kammoun/web-scraper-phase-1)</code>
+(configurable with <code>USER_AGENT</code>). Every URL is checked against its site’s robots.txt before it is fetched. The
+rate limiter enforces a minimum gap between two requests to the same host: <code>REQUEST_DELAY_MS</code> (1 s), or the
+site’s <code>Crawl-delay</code> if that is longer. Sites are crawled one request at a time each. No login, paywall or CAPTCHA
+is crawled and no bot detection is bypassed.</p>
+<table>
+  <tr><th style="width:18%">Site</th><th style="width:34%">robots.txt</th><th style="width:24%">Terms</th><th>Rate used</th></tr>
+  <tr><td>Standard Ebooks</td>
+      <td><code>User-agent: *</code> only disallows <code>/honeypot</code>; downloads are disallowed for listed SEO/AI bots. We crawl only <code>/ebooks</code> listing and book pages, never <code>/downloads</code>, <code>/text</code> or <code>/images</code>.</td>
+      <td>Non-profit publishing public-domain ebooks; content is dedicated to the public domain. No rule against reading the catalog pages.</td>
+      <td>1 request / second</td></tr>
+  <tr><td>The Online Books Page</td>
+      <td><code>User-agent: *</code> → <code>Allow: /</code>, <code>Crawl-delay: 5</code> (one named bot is fully disallowed).</td>
+      <td>A free catalog run by the University of Pennsylvania library; we found no terms forbidding automated reading of public pages.</td>
+      <td>1 request / 5 seconds (honors <code>Crawl-delay</code>)</td></tr>
+  <tr><td>Books to Scrape</td>
+      <td>No robots.txt (404) — everything allowed.</td>
+      <td>A sandbox built for scraping practice (the one sandbox allowed).</td>
+      <td>1 request / second</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>7. Results</h2>
+<table>
+  <tr><th>Site</th><th>Pages fetched</th><th>Cleaned documents</th><th>Rejected</th><th>Failed URLs</th></tr>
+  <tbody id="results">
+  <tr><td>Standard Ebooks</td><td>320</td><td>319</td><td>0</td><td>0</td></tr>
+  <tr><td>The Online Books Page</td><td>320 (179 list pages + 141 book records)</td><td>140</td><td>1</td><td>0</td></tr>
+  <tr><td>Books to Scrape</td><td>320</td><td>316</td><td>0</td><td>0</td></tr>
+  </tbody>
+</table>
+<p>All three crawls finished with 0 fetch errors. The one rejected document is an Online Books Page record
+(<code>olbp41854</code>) whose page came back with no title and no content; Zod rejected it with the reason
+<i>“title: title is empty; blocks: page has no content blocks”</i>, which is stored in <code>pages.reject_reason</code>.
+The local demo site added 3 documents (one with 3 versions) and 2 entries in <code>failed_urls</code>
+(<code>/always-fails</code>, <code>/slow</code>), as intended.</p>
+<p>The sample export (<code>npm run export</code> → <code>exports/&lt;site&gt;.json</code>) contains every cleaned document per
+site with its blocks, fields, tables, links and full version history. The test suite (<code>npm test</code>, 49 tests) covers
+URL normalization, robots.txt rules, the rate limiter, retries and backoff, HTML cleaning, change detection, link
+extraction and login roles, all from saved fixture files.</p>
+
+<h3>Limits and next steps</h3>
+<p>The per-domain delay and the seen set work because there is one process. Phase 2 moves the frontier into a job queue
+with several stateless workers calling <code>processUrl</code>; the delay then becomes a shared token bucket in Redis and
+the seen set a shared store, followed by Docker, CI and a JavaScript-rendered site.</p>
+
+</body>
+</html>
