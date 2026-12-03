@@ -9,6 +9,8 @@ const savedRobots = fs.readFileSync(path.join(__dirname, 'fixtures', 'standardeb
 const UA = 'BookScraperBot/1.0';
 
 // A fake "fetch" that returns saved text instead of going online.
+const noWait = { sleep: async () => {} };
+
 function fakeFetch(status, body) {
   let calls = 0;
   const fn = async () => {
@@ -43,8 +45,35 @@ test('missing robots.txt (404) means everything is allowed', async () => {
 });
 
 test('server error on robots.txt means play safe: nothing allowed', async () => {
-  const checker = new RobotsChecker({ userAgent: UA, fetchText: fakeFetch(503, '') });
+  const checker = new RobotsChecker({ userAgent: UA, fetchText: fakeFetch(503, ''), retryOptions: noWait });
   assert.strictEqual(await checker.isAllowed('https://example.com/page'), false);
+});
+
+test('a short network hiccup on robots.txt is retried instead of blocking the site', async () => {
+  let calls = 0;
+  const fetchText = async () => {
+    calls++;
+    if (calls === 1) throw new Error('ECONNRESET');
+    return { status: 200, body: 'User-agent: *\nAllow: /' };
+  };
+  const checker = new RobotsChecker({ userAgent: UA, fetchText, retryOptions: noWait });
+  assert.strictEqual(await checker.isAllowed('https://example.com/page'), true);
+  assert.strictEqual(calls, 2);
+});
+
+test('an unreadable robots.txt is only remembered for a short time', async () => {
+  let clock = 0;
+  let down = true;
+  const fetchText = async () => (down ? { status: 503, body: '' } : { status: 200, body: 'User-agent: *\nAllow: /' });
+  const checker = new RobotsChecker({
+    userAgent: UA, fetchText, retryOptions: noWait, failureTtlMs: 60000, now: () => clock,
+  });
+  assert.strictEqual(await checker.isAllowed('https://example.com/a'), false); // site down: play safe
+  down = false;
+  clock = 30000;
+  assert.strictEqual(await checker.isAllowed('https://example.com/a'), false); // still remembered
+  clock = 61000;
+  assert.strictEqual(await checker.isAllowed('https://example.com/a'), true); // tried again: allowed
 });
 
 test('robots.txt is downloaded only once per site', async () => {

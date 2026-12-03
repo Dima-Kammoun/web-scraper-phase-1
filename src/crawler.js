@@ -54,6 +54,8 @@ async function startCrawl({
 
 // Add URLs to the to-do list. Safe to repeat: a URL already queued or visited
 // in THIS crawl is left alone (the UNIQUE url column is our "seen" set).
+// A page blocked in an EARLIER crawl gets another chance: robots.txt may have changed
+// (or could not be read last time), and it is checked again before any fetch.
 async function enqueue(db, crawlId, site, items) {
   const unique = [...new Map(items.map((i) => [i.url, i])).values()];
   if (unique.length === 0) return 0;
@@ -62,7 +64,7 @@ async function enqueue(db, crawlId, site, items) {
      SELECT u, $2, d, $1 FROM unnest($3::text[], $4::int[]) AS t(u, d)
      ON CONFLICT (url) DO UPDATE
        SET status = 'queued', crawl_id = EXCLUDED.crawl_id, depth = EXCLUDED.depth
-       WHERE pages.crawl_id IS DISTINCT FROM EXCLUDED.crawl_id AND pages.status <> 'blocked'`,
+       WHERE pages.crawl_id IS DISTINCT FROM EXCLUDED.crawl_id`,
     [crawlId, site, unique.map((i) => i.url), unique.map((i) => i.depth)]
   );
   return rowCount;
