@@ -1,0 +1,414 @@
+{
+  "site": "demo",
+  "exported_at": "2026-12-03T21:54:22.139Z",
+  "count": 3,
+  "documents": [
+    {
+      "id": 660,
+      "url": "http://localhost:4000/books/the-time-machine.html",
+      "site": "demo",
+      "title": "The Time Machine",
+      "blocks": [
+        {
+          "text": "The Time Machine",
+          "type": "heading",
+          "level": 1
+        },
+        {
+          "text": "By H. G. Wells, 1895.",
+          "type": "paragraph"
+        },
+        {
+          "text": "Description",
+          "type": "heading",
+          "level": 2
+        },
+        {
+          "text": "A scientist builds a machine that carries him into the far future.",
+          "type": "paragraph"
+        },
+        {
+          "text": "New edition with an introduction by the publisher.",
+          "type": "paragraph"
+        },
+        {
+          "text": "Details",
+          "type": "heading",
+          "level": 2
+        },
+        {
+          "rows": [
+            [
+              "Paperback",
+              "118",
+              "5.99"
+            ],
+            [
+              "Ebook",
+              "118",
+              "0.00"
+            ]
+          ],
+          "type": "table",
+          "headers": [
+            "Format",
+            "Pages",
+            "Price"
+          ]
+        }
+      ],
+      "fields": {},
+      "content_hash": "fd39ab0daf21b23b75b9d60b56c202ecfcde226cc581a99e53f25b8286d7900a",
+      "version": 3,
+      "crawled_at": "2026-12-03T21:33:28.034Z",
+      "removed": false,
+      "tables": [
+        {
+          "version": 3,
+          "table_index": 0,
+          "headers": [
+            "Format",
+            "Pages",
+            "Price"
+          ],
+          "rows": [
+            [
+              "Paperback",
+              "118",
+              "5.99"
+            ],
+            [
+              "Ebook",
+              "118",
+              "0.00"
+            ]
+          ]
+        }
+      ],
+      "links": [
+        {
+          "target_url": "http://localhost:4000/",
+          "link_text": "Home"
+        },
+        {
+          "target_url": "http://localhost:4000/books/a-christmas-carol.html",
+          "link_text": "Next book"
+        }
+      ],
+      "versions": [
+        {
+          "version": 1,
+          "title": "The Time Machine",
+          "blocks": [
+            {
+              "text": "The Time Machine",
+              "type": "heading",
+              "level": 1
+            },
+            {
+              "text": "By H. G. Wells, 1895.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Description",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "text": "A scientist builds a machine that carries him into the far future.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Details",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "rows": [
+                [
+                  "Paperback",
+                  "118",
+                  "4.99"
+                ],
+                [
+                  "Ebook",
+                  "118",
+                  "0.00"
+                ]
+              ],
+              "type": "table",
+              "headers": [
+                "Format",
+                "Pages",
+                "Price"
+              ]
+            }
+          ],
+          "fields": {},
+          "content_hash": "63b4a59e2b3222e84ebe6ea005b883222dedda36cddb8ea9a9e96404c2756e6b",
+          "crawled_at": "2026-12-03T21:31:18.441Z"
+        },
+        {
+          "version": 2,
+          "title": "The Time Machine",
+          "blocks": [
+            {
+              "text": "The Time Machine",
+              "type": "heading",
+              "level": 1
+            },
+            {
+              "text": "By H. G. Wells, 1895.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Description",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "text": "A scientist builds a machine that carries him into the far future.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Details",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "rows": [
+                [
+                  "Paperback",
+                  "118",
+                  "5.99"
+                ],
+                [
+                  "Ebook",
+                  "118",
+                  "0.00"
+                ]
+              ],
+              "type": "table",
+              "headers": [
+                "Format",
+                "Pages",
+                "Price"
+              ]
+            }
+          ],
+          "fields": {},
+          "content_hash": "d0db8e439ecba8925ccf0e971939b9cc910efbbc0e6af98fd6a4437f5fd5d8a2",
+          "crawled_at": "2026-12-03T21:32:23.349Z"
+        },
+        {
+          "version": 3,
+          "title": "The Time Machine",
+          "blocks": [
+            {
+              "text": "The Time Machine",
+              "type": "heading",
+              "level": 1
+            },
+            {
+              "text": "By H. G. Wells, 1895.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Description",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "text": "A scientist builds a machine that carries him into the far future.",
+              "type": "paragraph"
+            },
+            {
+              "text": "New edition with an introduction by the publisher.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Details",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "rows": [
+                [
+                  "Paperback",
+                  "118",
+                  "5.99"
+                ],
+                [
+                  "Ebook",
+                  "118",
+                  "0.00"
+                ]
+              ],
+              "type": "table",
+              "headers": [
+                "Format",
+                "Pages",
+                "Price"
+              ]
+            }
+          ],
+          "fields": {},
+          "content_hash": "fd39ab0daf21b23b75b9d60b56c202ecfcde226cc581a99e53f25b8286d7900a",
+          "crawled_at": "2026-12-03T21:33:28.034Z"
+        }
+      ]
+    },
+    {
+      "id": 653,
+      "url": "http://localhost:4000/flaky",
+      "site": "demo",
+      "title": "Flaky page",
+      "blocks": [
+        {
+          "text": "Flaky page",
+          "type": "heading",
+          "level": 1
+        },
+        {
+          "text": "It worked on the third try.",
+          "type": "paragraph"
+        }
+      ],
+      "fields": {},
+      "content_hash": "02bf34db7bcdc48fdbaaf377f53b5b4083c167c2625b2f416e4a88167dec640f",
+      "version": 1,
+      "crawled_at": "2026-12-03T21:30:26.075Z",
+      "removed": false,
+      "tables": [],
+      "links": [
+        {
+          "target_url": "http://localhost:4000/",
+          "link_text": "Home"
+        }
+      ],
+      "versions": [
+        {
+          "version": 1,
+          "title": "Flaky page",
+          "blocks": [
+            {
+              "text": "Flaky page",
+              "type": "heading",
+              "level": 1
+            },
+            {
+              "text": "It worked on the third try.",
+              "type": "paragraph"
+            }
+          ],
+          "fields": {},
+          "content_hash": "02bf34db7bcdc48fdbaaf377f53b5b4083c167c2625b2f416e4a88167dec640f",
+          "crawled_at": "2026-12-03T21:30:26.075Z"
+        }
+      ]
+    },
+    {
+      "id": 659,
+      "url": "http://localhost:4000/books/a-christmas-carol.html",
+      "site": "demo",
+      "title": "A Christmas Carol",
+      "blocks": [
+        {
+          "text": "A Christmas Carol",
+          "type": "heading",
+          "level": 1
+        },
+        {
+          "text": "By Charles Dickens, 1843.",
+          "type": "paragraph"
+        },
+        {
+          "text": "Description",
+          "type": "heading",
+          "level": 2
+        },
+        {
+          "text": "A mean old man is visited by three ghosts on Christmas Eve.",
+          "type": "paragraph"
+        },
+        {
+          "text": "Chapters",
+          "type": "heading",
+          "level": 2
+        },
+        {
+          "type": "list",
+          "items": [
+            "Marley's Ghost",
+            "The First of the Three Spirits",
+            "The Second of the Three Spirits",
+            "The Last of the Spirits",
+            "The End of It"
+          ],
+          "ordered": true
+        }
+      ],
+      "fields": {},
+      "content_hash": "d45d61779af64ecb60ca15ab602da67815120aade85fe88a19cc720ad78b0481",
+      "version": 1,
+      "crawled_at": "2026-12-03T21:31:17.445Z",
+      "removed": false,
+      "tables": [],
+      "links": [
+        {
+          "target_url": "http://localhost:4000/",
+          "link_text": "Home"
+        },
+        {
+          "target_url": "http://localhost:4000/books/the-time-machine.html",
+          "link_text": "Next book"
+        }
+      ],
+      "versions": [
+        {
+          "version": 1,
+          "title": "A Christmas Carol",
+          "blocks": [
+            {
+              "text": "A Christmas Carol",
+              "type": "heading",
+              "level": 1
+            },
+            {
+              "text": "By Charles Dickens, 1843.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Description",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "text": "A mean old man is visited by three ghosts on Christmas Eve.",
+              "type": "paragraph"
+            },
+            {
+              "text": "Chapters",
+              "type": "heading",
+              "level": 2
+            },
+            {
+              "type": "list",
+              "items": [
+                "Marley's Ghost",
+                "The First of the Three Spirits",
+                "The Second of the Three Spirits",
+                "The Last of the Spirits",
+                "The End of It"
+              ],
+              "ordered": true
+            }
+          ],
+          "fields": {},
+          "content_hash": "d45d61779af64ecb60ca15ab602da67815120aade85fe88a19cc720ad78b0481",
+          "crawled_at": "2026-12-03T21:31:17.445Z"
+        }
+      ]
+    }
+  ]
+}
