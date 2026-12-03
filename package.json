@@ -7,7 +7,9 @@
     "start": "node src/server.js",
     "db:create": "node scripts/create-db.js",
     "db:setup": "node scripts/setup-db.js",
+    "db:reset": "node scripts/reset-data.js",
     "crawl": "node scripts/crawl.js",
+    "export": "node scripts/export.js",
     "demo-server": "node scripts/demo-server.js",
     "test": "node --test",
     "user": "node scripts/user.js"
