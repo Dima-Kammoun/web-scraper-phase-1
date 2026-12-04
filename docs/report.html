@@ -265,16 +265,16 @@ another chance in the next crawl, because they are checked against robots.txt ag
 (configurable with <code>USER_AGENT</code>). Every URL is checked against its site’s robots.txt before it is fetched. The
 rate limiter enforces a minimum gap between two requests to the same host: <code>REQUEST_DELAY_MS</code> (1 s), or the
 site’s <code>Crawl-delay</code> if that is longer. Sites are crawled one request at a time each. No login, paywall or CAPTCHA
-is crawled and no bot detection is bypassed.</p>
+is crawled and no bot detection is bypassed. The terms and licence pages were checked on 4 December 2026.</p>
 <table>
   <tr><th style="width:18%">Site</th><th style="width:34%">robots.txt</th><th style="width:24%">Terms</th><th>Rate used</th></tr>
   <tr><td>Standard Ebooks</td>
       <td><code>User-agent: *</code> only disallows <code>/honeypot</code>; downloads are disallowed for listed SEO/AI bots. We crawl only <code>/ebooks</code> listing and book pages, never <code>/downloads</code>, <code>/text</code> or <code>/images</code>.</td>
-      <td>Non-profit publishing public-domain ebooks; content is dedicated to the public domain. No rule against reading the catalog pages.</td>
+      <td>No terms-of-use page exists (checked the home page, footer and <code>/about</code>). The footer dedicates the site’s own content to the public domain under <b>CC0 1.0</b>. A hidden <code>/honeypot</code> link bans IPs that follow it; robots.txt disallows it and our site map never follows it.</td>
       <td>1 request / second</td></tr>
   <tr><td>The Online Books Page</td>
       <td><code>User-agent: *</code> → <code>Allow: /</code>, <code>Crawl-delay: 5</code> (one named bot is fully disallowed).</td>
-      <td>A free catalog run by the University of Pennsylvania library; we found no terms forbidding automated reading of public pages.</td>
+      <td>No terms-of-use page; the footer links to <code>licenses.html</code>, which releases the curated <b>catalog data to the public domain (CC0)</b>. Nothing on it (or on the copyright FAQ <code>okbooks.html</code>) restricts crawling. The pages we keep are book records (<code>lookupid</code>: title, author, subjects, links), i.e. this catalog data; the list pages are only used to find them.</td>
       <td>1 request / 5 seconds (honors <code>Crawl-delay</code>)</td></tr>
   <tr><td>Books to Scrape</td>
       <td>No robots.txt (404) — everything allowed.</td>
