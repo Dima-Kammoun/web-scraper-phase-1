@@ -10,6 +10,7 @@
     "db:reset": "node scripts/reset-data.js",
     "crawl": "node scripts/crawl.js",
     "export": "node scripts/export.js",
+    "count": "node scripts/count-docs.js",
     "demo-server": "node scripts/demo-server.js",
     "test": "node --test",
     "user": "node scripts/user.js"

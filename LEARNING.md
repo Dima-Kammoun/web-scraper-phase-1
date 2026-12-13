@@ -1,71 +1,96 @@
 # LEARNING.md — Phase 2, step by step
 
-My study notes for Phase 2. Each section is one idea: what it is, a simple explanation,
-an example with my book data, and where it lives in my project.
+My study notes for Phase 2, in simple words. One numbered section per step.
+I use them for my report, my video and questions from my teacher.
 
 My choice: **Track 2 — Structured extraction** (no GraphRAG).
 
 ---
 
-## Step 0 — Understanding the assignment
+## 0. Before we started: three big ideas and some setup
 
-**Concept:** RAG (Retrieval-Augmented Generation = "look things up first, then answer").
+### 0a. RAG ("look things up first, then answer")
 
-**Simple explanation:** An AI model (a program that writes text) can invent things.
-With RAG, before it answers, we first *search* our own crawled pages for the most useful
-small pieces of text, give it only those pieces, and tell it: "answer ONLY from these,
-and say which page each fact came from". If the pieces don't contain the answer, it
-must say "I don't know".
+🎯 **WHAT:** A system that answers questions about my books using ONLY the pages I crawled,
+and shows the page each fact came from.
 
-**My book example:** Question: *"Who wrote The Italian?"*
+❓ **WHY:** An AI model (a program that writes text) can invent answers. If it must first
+look in my pages and only use what it finds, it can't make things up, and it must say
+"I don't know" when my pages don't have the answer.
+
+📚 **EXAMPLE:** Question: *"Who wrote The Italian?"*
 1. Search my pages → find the Standard Ebooks page of *The Italian*.
 2. Give that piece of text to the AI.
-3. Answer: *"Ann Radcliffe [1]"*, where [1] is a link to that page.
+3. Answer: *"Ann Radcliffe [1]"*, where [1] links to that page.
 
-**Where in my project:** not built yet (comes in the next steps).
+📁 **FILES:** not built yet.
+
+✅ **HOW TO CHECK:** later, with the Ask page.
+
+### 0b. Qdrant (a "vector database" = a database that finds texts with a similar meaning)
+
+🎯 **WHAT:** A program that stores a "meaning fingerprint" (a long list of numbers, called
+an *embedding*) for each piece of my pages, and quickly finds the pieces whose meaning
+is closest to a question.
+
+❓ **WHY:** My Phase 1 search only finds pages with the *same words*. Without Qdrant,
+a question with different words than the page would find nothing.
+
+📚 **EXAMPLE:** I search *"scary old castle story"*. No page has those exact words, so word
+search finds nothing. Qdrant still finds *The Italian* ("a scheming monk"), because the
+*meaning* is close.
+
+📁 **FILES:** Qdrant was not on my computer, so we downloaded the official version (v1.20.3)
+from Qdrant's GitHub page into `C:\qdrant\` (outside my project).
+
+✅ **HOW TO CHECK:** open http://localhost:6333 in the browser → it shows
+`"title":"qdrant - vector search engine"`. (localhost = my own computer, 6333 = its
+"door number".) To start it after a restart: `cd C:\qdrant; .\qdrant.exe`
+
+### 0c. Gaps: what Phase 1 is missing for Phase 2
+
+The Phase 2 PDF says: *"Fix any Phase 1 gaps that block Phase 2."* What we found:
+
+| Phase 2 needs… | Phase 1 has it? |
+|---|---|
+| Page text kept in pieces (title, paragraphs, lists, tables), not one big text | ✅ yes ("blocks") |
+| A waiting line for jobs (job queue), with retries | ❌ no → step 2 |
+| The same books on two sites (overlap) | ❌ no, only ~2 shared → step 3 |
+| A program that cuts pages into small pieces (chunker) | ❌ no → built later |
+| My saved pages still in the database | checked in step 1 ✅ |
 
 ---
 
-## Step 0b — Qdrant, the "vector database"
+## 1. Check that Phase 1 still works
 
-**Concept:** vector database (a database that finds texts with a *similar meaning*,
-not just the same words).
+🎯 **WHAT:** Count how many book pages are saved in my database (the place where my data is
+stored) for each site, and check that the website and the tests still work.
 
-**Simple explanation:** A computer can turn a sentence into a long list of numbers
-(an "embedding" = a meaning-fingerprint). Sentences that mean similar things get
-similar numbers. Qdrant is a program that stores these number-lists and quickly finds
-the closest ones to a question.
+❓ **WHY:** All of Phase 2 is built on these saved pages. If they were lost, every next step
+would fail and I'd look for the problem in the wrong place. Like checking the fridge
+has food before cooking.
 
-Normal word search (what I built in Phase 1) only finds pages that contain the *same
-words*. Qdrant can also find pages with the *same meaning* but different words.
+📚 **EXAMPLE:** The result on 13 December 2026:
 
-**My book example:** I search *"scary old castle story"*. Word search finds nothing
-if no page uses those exact words. Qdrant can still find *The Italian* ("gothic
-romance... a scheming monk"), because the *meaning* is close.
+| site | book pages |
+|---|---|
+| Standard Ebooks (`standardebooks`) | 319 |
+| The Online Books Page (`onlinebooks`) | 140 |
+| Books to Scrape (`books`) | 316 |
+| my local test site (`demo`) | 3 |
 
-**What we did:** Qdrant was not on my computer. We downloaded the official version
-(v1.20.3) from Qdrant's GitHub page into `C:\qdrant\` (outside my project) and started it.
-It runs at http://localhost:6333 (localhost = my own computer, 6333 = its "door number").
+No page is marked "removed" (removed = it disappeared from the website).
 
-**Where in my project:** not used in the code yet. To start it after a restart:
-`cd C:\qdrant; .\qdrant.exe`
+📁 **FILES:**
+- `scripts/count-docs.js` (new): prints the number of saved book pages per site.
+- `package.json` (changed): adds the short command `npm run count`.
 
----
+✅ **HOW TO CHECK:**
+- `npm.cmd run count` → a table with the 4 sites and the numbers above.
+- `npm.cmd test` → `pass 49`, `fail 0` (the 49 automatic checks of Phase 1 all pass).
+- `npm.cmd start`, then open http://localhost:3000 → my Phase 1 website opens
+  (stop it with Ctrl+C).
 
-## Step 0c — Why my sites need more overlap (planned, not built yet)
-
-**Concept:** overlap (the same book or author appearing on more than one site).
-
-**Simple explanation:** Some test questions must use facts from TWO sites.
-That only works if both sites talk about the same books or authors. Right now my
-three sites share almost nothing.
-
-**My book example:** Standard Ebooks has *The Italian* by Ann Radcliffe. If the Online
-Books Page also has a page about *The Italian*, I can ask: *"Which subjects do Standard
-Ebooks and The Online Books Page give for The Italian?"* and cite both sites.
-
-**Plan:** for each of the 202 authors on Standard Ebooks, use the Online Books Page's
-author search and save the books that ALSO appear on Standard Ebooks. We'll respect
-its rules (robots.txt) and wait 5 seconds between pages.
-
-**Where in my project:** not built yet. It will be `scripts/crawl-authors.js`.
+💬 **For my report/video:** "Before Phase 2, I checked that my Phase 1 data was complete:
+319 Standard Ebooks, 140 Online Books Page and 316 Books to Scrape documents, and all
+49 tests pass."
