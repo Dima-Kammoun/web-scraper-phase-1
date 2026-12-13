@@ -143,3 +143,47 @@ Later, "say hello" is replaced by real work: "cut this page into pieces", "make 
 💬 **For my report/video:** "All AI work runs as jobs in a pg-boss queue stored in PostgreSQL:
 each job is tried up to 3 times with exponential backoff (2 s, 4 s, 8 s), and jobs that still fail
 go to a dead-letter queue called failed-jobs."
+
+---
+
+## 3. Make the sites overlap (the same books on 2 sites)
+
+🎯 **WHAT:** A small crawl program (crawl = visit web pages and save them). For each author I already have
+from Standard Ebooks, it searches that author on The Online Books Page and saves the books that are on
+**both** sites. A second program shows me the list of shared books.
+
+❓ **WHY:** My teacher wants 6 questions that need **two different sites** to answer. Before this step,
+Standard Ebooks and The Online Books Page shared only **2 books**, because my Phase 1 crawl took Online
+Books pages in alphabetical order, not by author. Without shared books, those questions can't be answered.
+
+📚 **EXAMPLE:** Think of two libraries.
+- 📗 Library 1 (Standard Ebooks) has *The Beasts of Tarzan* by Edgar Rice Burroughs.
+- 📘 Library 2 (The Online Books Page) has it too, but I had never taken its card.
+
+The program asks Library 2: *"Show me Edgar Rice Burroughs' books"* (120 results). It keeps only the
+ones that Library 1 also has (*At the Earth's Core*, *The Beasts of Tarzan*, *The Cave Girl*) and takes those cards.
+
+**How it knows it's the same book:** it tidies the titles before comparing ("The Italian: or, The
+Confessional…" → "italian") and checks the author's family name ("Austen, Jane, 1775-1817" and
+"Jane Austen" → "austen"). This tidying is in `src/normalize.js`. I'll reuse it in Track 2 to merge duplicates.
+
+**Being polite:** it checks robots.txt (the site's rules for robots) and waits **5 seconds** between pages
+(the site's `Crawl-delay`), takes at most 3 books per author, and stops after **400 pages** (about 35 minutes).
+It reuses my Phase 1 crawler (retries, `failed_urls`, versions), so the new pages are saved exactly like the old ones.
+
+📁 **FILES:**
+- `scripts/crawl-authors.js` (new): searches each Standard Ebooks author and saves the shared books (`npm run crawl-authors`).
+- `scripts/show-overlap.js` (new): lists the books that are on 2 sites (`npm run overlap`).
+- `src/normalize.js` (new): tidies titles and author names so the same book is recognised.
+- `src/crawler.js` (changed): shares its "write down a failed page" function with the new program.
+- `package.json` (changed): adds `npm run crawl-authors` and `npm run overlap`.
+
+✅ **HOW TO CHECK:**
+- Before: `npm.cmd run overlap` → `also on The Online Books Page: 2`.
+- `npm.cmd run crawl-authors` → lines like `[Agatha Christie] 14 results, 3 on both sites`, `new: The Man in the Brown Suit`.
+- After (35 min): `npm.cmd run overlap` → a long list, each book with its 2 links.
+- `npm.cmd run count` → more Online Books pages than 140.
+
+💬 **For my report/video:** "My three sites barely overlapped, so I crawled extra Online Books Page records
+for the authors already on Standard Ebooks, keeping only titles found on both sites, with robots.txt
+respected and a 5-second delay. This gave me shared books for multi-source questions."

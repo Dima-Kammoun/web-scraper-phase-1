@@ -287,4 +287,4 @@ async function retryFailedPage(url, log = console.log) {
   }
 }
 
-module.exports = { startCrawl, runCrawl, processUrl, findUnfinishedCrawl, enqueue, retryFailedPage };
+module.exports = { startCrawl, runCrawl, processUrl, findUnfinishedCrawl, enqueue, retryFailedPage, recordFailure };
