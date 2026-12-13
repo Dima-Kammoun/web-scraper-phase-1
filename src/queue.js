@@ -13,8 +13,10 @@ const config = require('./config');
 // The box where jobs go after their last failed try.
 const FAILED_JOBS = 'failed-jobs';
 
-// Every kind of job the worker knows. Phase 2 adds more here (chunk a page, embed a chunk, ...).
-const QUEUES = ['hello'];
+// Every kind of job the worker knows (what each one does is in src/jobs.js).
+//   hello       -> practice job (step 2)
+//   embed-chunk -> make the meaning fingerprint of one piece and store it in Qdrant
+const QUEUES = ['hello', 'embed-chunk'];
 
 // The retry rules, read from .env (see .env.example).
 const queueRules = {
@@ -49,9 +51,18 @@ async function addJob(name, data) {
   return q.send(name, data);
 }
 
+// Puts many jobs in a waiting line at once (much faster than one by one).
+async function addJobs(name, dataList) {
+  const q = await getQueue();
+  for (let i = 0; i < dataList.length; i += 1000) {
+    await q.insert(name, dataList.slice(i, i + 1000).map((data) => ({ data })));
+  }
+  return dataList.length;
+}
+
 async function closeQueue() {
   if (boss) await boss.stop({ graceful: true });
   boss = null;
 }
 
-module.exports = { getQueue, addJob, closeQueue, QUEUES, FAILED_JOBS };
+module.exports = { getQueue, addJob, addJobs, closeQueue, QUEUES, FAILED_JOBS };

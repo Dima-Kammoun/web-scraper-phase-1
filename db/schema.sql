@@ -146,3 +146,17 @@ CREATE TABLE IF NOT EXISTS chunks (
 CREATE INDEX IF NOT EXISTS chunks_active_idx ON chunks (mode, active, site);
 CREATE INDEX IF NOT EXISTS chunks_hash_idx ON chunks (content_hash);
 CREATE INDEX IF NOT EXISTS chunks_search_idx ON chunks USING GIN (search_vector);
+
+-- 11. embedding_cache: the "notebook" of meaning fingerprints already made.
+--     Key = fingerprint of the TEXT (content_hash) + model name. If two pieces have exactly
+--     the same text (or a page did not change), the AI is never asked twice.
+--     The vector is a plain list of numbers here; searching is done by Qdrant.
+CREATE TABLE IF NOT EXISTS embedding_cache (
+  content_hash TEXT NOT NULL,
+  model        TEXT NOT NULL,
+  vector       REAL[] NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (content_hash, model)
+);
+--     When the piece's fingerprint was stored in Qdrant (NULL = not yet).
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS embedded_at TIMESTAMPTZ;

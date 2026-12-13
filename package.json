@@ -16,6 +16,7 @@
     "crawl-authors": "node scripts/crawl-authors.js",
     "overlap": "node scripts/show-overlap.js",
     "chunk-all": "node scripts/chunk-all.js",
+    "embed-all": "node scripts/embed-all.js",
     "demo-server": "node scripts/demo-server.js",
     "test": "node --test",
     "user": "node scripts/user.js"
@@ -25,6 +26,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@qdrant/js-client-rest": "^1.20.0",
     "cheerio": "^1.2.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",

@@ -247,3 +247,71 @@ When a page gets a new version, its old pieces are switched off (`active = false
 tables only between rows and long paragraphs only between sentences. Each chunk stores its document,
 version, URL and heading path. I compare two settings: one chunk per section (max 1,000 characters)
 and merged neighbouring sections (max 1,500 characters)."
+
+---
+
+## 5. Meaning fingerprints (embeddings) stored in Qdrant
+
+🎯 **WHAT:** The AI on my computer (**Ollama**, with the small model **nomic-embed-text**) turns each piece
+into a **meaning fingerprint**: a list of **768 numbers** (an *embedding*). All fingerprints are stored in
+**Qdrant** (my *vector database* = a database that finds the closest fingerprints).
+
+❓ **WHY:** My Phase 1 search is a **word detective**: it only finds pages with the exact same words.
+- Search "monk" → finds *The Italian* ✅ (the page says "monk")
+- Search "priest" → finds nothing ❌ (the page never says "priest")
+
+With fingerprints it's also a **meaning detective**: pieces that mean similar things get similar numbers,
+so "priest" also finds *The Italian* ✅.
+
+📚 **EXAMPLE (real test on my computer):**
+- Piece: *"The Italian… Summary: The union of two young lovers is threatened by a scheming monk."*
+- Question *"book about a wicked priest and lovers"* → closeness **0.683**
+- Question *"price of a cookbook in pounds"* → closeness **0.489**
+
+The first question is closer in meaning, even though it shares almost no words with the piece.
+(Closeness goes from 0 to 1; it's called *cosine similarity*.)
+
+**3 rules from my teacher, and how I follow them:**
+1. **AI work goes through the waiting line (step 2):** every piece = 1 `embed-chunk` task, done by the worker,
+   retried 3 times if it fails.
+2. **Never twice (cache):** a **notebook** table `embedding_cache` keeps every fingerprint, organized by the
+   fingerprint of the text (*hash*). Same text → the AI is not asked again (`-> from notebook`).
+3. **Cost:** everything runs on my own computer with Ollama → **$0**. One fingerprint takes about 0.12 seconds.
+
+**Where things are stored:**
+- **PostgreSQL** (`chunks` table): the piece's text, book, version, web address, heading.
+- **Qdrant**: only the 768 numbers + a small label (piece id, book id, version, site, web address,
+  mode, active), so it can filter, for example "only Standard Ebooks".
+
+**Why Qdrant and not pgvector?** pgvector (the add-on that would put fingerprints inside PostgreSQL)
+has no Windows version for my PostgreSQL 19. Qdrant is a free program I just run, it's made for this
+job (fast search, filters on site), and it has an official JavaScript library.
+
+**Why these models?** nomic-embed-text is small (274 MB), free, runs offline, and is good at search.
+Alternative: OpenAI's `text-embedding-3-small` (paid and online). For answers I use `llama3.2:3b`
+(small and fast). Alternative: a bigger model like `llama3.1:8b` (better, but slower on my computer).
+All model calls are in **one file** (`src/models.js`), so I can swap the model by changing one setting.
+
+📁 **FILES:**
+- `src/models.js` (new): the **one place** that talks to the AI: `embed(text)` and `chat(prompt)`.
+- `src/vectorStore.js` (new): the one place that talks to Qdrant (save, search, switch off old pieces).
+- `src/jobs.js` (new): what the worker does for each kind of task (`hello`, `embed-chunk`).
+- `scripts/embed-all.js` (new): adds one `embed-chunk` task for every piece without a fingerprint (`npm run embed-all`).
+- `scripts/worker.js` (changed): uses `src/jobs.js`, does 2 fingerprints at a time, prints a line every 100 tasks.
+- `src/queue.js` (changed): the new task kind `embed-chunk`, and adding many tasks at once.
+- `db/schema.sql` (changed): the notebook table `embedding_cache`, and `embedded_at` (when a piece got its fingerprint).
+- `src/config.js`, `.env.example` (changed): Ollama/Qdrant addresses and model names.
+- `package.json` (changed): installs `@qdrant/js-client-rest` (the Qdrant library), adds `npm run embed-all`.
+
+✅ **HOW TO CHECK:**
+1. Qdrant must be running: `cd C:\qdrant; .\qdrant.exe` (leave the window open).
+2. `npm.cmd run chunk-all` (if not done yet).
+3. Window 1: `npm.cmd run worker`
+4. Window 2: `npm.cmd run embed-all` → `Added 8000+ "embed-chunk" jobs to the waiting line.`
+5. Window 1 prints a line every 100 tasks: `[embed-chunk] try 1 of 3: piece … -> new (100 done)`. About 15 minutes.
+6. Open http://localhost:6333/dashboard → collection `chunks` with thousands of points (points = fingerprints).
+7. Run `npm.cmd run embed-all` again → `Every active piece already has its fingerprint.`
+
+💬 **For my report/video:** "Each chunk is embedded with nomic-embed-text through Ollama, as a queued
+job with retries. Embeddings are cached by the text's hash, so unchanged text is never embedded twice.
+Vectors and a small payload are stored in Qdrant, text and metadata in PostgreSQL. Total cost: $0."

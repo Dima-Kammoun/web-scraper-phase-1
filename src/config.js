@@ -20,6 +20,17 @@ module.exports = {
   jobMaxAttempts: num('JOB_MAX_ATTEMPTS', 3), // tries per job before it goes to "failed-jobs"
   jobRetryDelaySeconds: num('JOB_RETRY_DELAY_SECONDS', 2), // first wait before a new try; doubles each time
 
+  // ---- AI models (Phase 2), all local with Ollama ----
+  ollamaUrl: process.env.OLLAMA_URL || 'http://localhost:11434',
+  embedModel: process.env.EMBED_MODEL || 'nomic-embed-text', // makes meaning fingerprints
+  embedDimensions: num('EMBED_DIMENSIONS', 768), // how many numbers in one fingerprint
+  chatModel: process.env.CHAT_MODEL || 'llama3.2:3b', // writes answers
+  modelTimeoutMs: num('MODEL_TIMEOUT_MS', 120000), // give up on a model call after this long
+
+  // ---- Vector database (Phase 2) ----
+  qdrantUrl: process.env.QDRANT_URL || 'http://localhost:6333',
+  qdrantCollection: process.env.QDRANT_COLLECTION || 'chunks',
+
   // ---- API ----
   port: num('PORT', 3000), // the API runs at http://localhost:3000
   jwtSecret: process.env.JWT_SECRET, // secret word used to sign login tickets
