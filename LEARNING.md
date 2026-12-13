@@ -94,3 +94,52 @@ No page is marked "removed" (removed = it disappeared from the website).
 💬 **For my report/video:** "Before Phase 2, I checked that my Phase 1 data was complete:
 319 Standard Ebooks, 140 Online Books Page and 316 Books to Scrape documents, and all
 49 tests pass."
+
+---
+
+## 2. A job queue (a waiting line for tasks) and a worker
+
+🎯 **WHAT:** A waiting line for tasks (a *job queue*; one task = one *job*) and a helper program
+(a *worker*) that takes the tasks from the line one by one and does them.
+
+❓ **WHY:** In Phase 2 the AI has about 2,000 small tasks to do (for example, make a meaning
+fingerprint for each piece of a page). My teacher requires them to go through a queue. Without it:
+- if the program crashes halfway, I don't know which tasks were done;
+- a task that fails once is lost forever;
+- the website would freeze while the AI works.
+
+With the queue, each task is first **saved in my database**, then **tried again** if it fails, with a
+longer wait each time (2 s, then 4 s, then 8 s… this is called *backoff*). After 3 failed tries it goes
+to a **box of failed tasks** called `failed-jobs` (a *dead-letter queue*), so I can look at it later.
+It's the same idea as my Phase 1 crawler: retries with backoff, and `failed_urls` for pages that kept failing.
+
+I use **pg-boss** (a ready-made job queue for Node.js). It keeps the waiting line **inside my own
+PostgreSQL database** (in its own area called `pgboss`), so there was nothing new to install and a
+crash never loses a task.
+
+📚 **EXAMPLE:** I put 2 practice tasks in the line:
+1. *"Say hello to The Italian"* → the worker prints `Hello, The Italian!` ✅
+2. *"The Broken Book"*, which fails on purpose → the worker tries it 3 times
+   (`try 1 of 3`, `try 2 of 3`, `try 3 of 3`), then it lands in the `failed-jobs` box ❌📦
+
+Later, "say hello" is replaced by real work: "cut this page into pieces", "make a fingerprint".
+
+📁 **FILES:**
+- `src/queue.js` (new): sets up the waiting line and its rules (3 tries, waits that double, `failed-jobs` box).
+- `scripts/worker.js` (new): the worker program that takes tasks and does them (`npm run worker`).
+- `scripts/try-queue.js` (new): adds the 2 practice tasks and shows the `failed-jobs` box (`npm run try-queue`).
+- `src/config.js` (changed): reads the 2 new settings (number of tries, first wait).
+- `.env.example` (changed): shows the 2 new settings `JOB_MAX_ATTEMPTS=3` and `JOB_RETRY_DELAY_SECONDS=2`.
+- `package.json` (changed): installs pg-boss, adds `npm run worker` and `npm run try-queue`.
+
+✅ **HOW TO CHECK:**
+1. Window 1: `npm.cmd run worker` → `Worker started. Waiting for jobs in: hello`
+2. Window 2: `npm.cmd run try-queue` → `Added job ...` twice.
+3. Window 1 now shows `Hello, The Italian!`, then `The Broken Book` tried 3 times, then
+   `no tries left -> moved to "failed-jobs"`.
+4. Wait 15 seconds, run `npm.cmd run try-queue` again → `Jobs in the "failed-jobs" box right now: 1`.
+5. Stop the worker with Ctrl+C. `npm.cmd test` → `pass 49`, `fail 0`.
+
+💬 **For my report/video:** "All AI work runs as jobs in a pg-boss queue stored in PostgreSQL:
+each job is tried up to 3 times with exponential backoff (2 s, 4 s, 8 s), and jobs that still fail
+go to a dead-letter queue called failed-jobs."

@@ -16,6 +16,10 @@ module.exports = {
   maxPages: num('MAX_PAGES', 150), // page limit per site per crawl
   maxDepth: num('MAX_DEPTH', 3), // how many clicks away from the start page
 
+  // ---- Job queue (Phase 2) ----
+  jobMaxAttempts: num('JOB_MAX_ATTEMPTS', 3), // tries per job before it goes to "failed-jobs"
+  jobRetryDelaySeconds: num('JOB_RETRY_DELAY_SECONDS', 2), // first wait before a new try; doubles each time
+
   // ---- API ----
   port: num('PORT', 3000), // the API runs at http://localhost:3000
   jwtSecret: process.env.JWT_SECRET, // secret word used to sign login tickets

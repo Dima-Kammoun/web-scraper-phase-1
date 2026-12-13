@@ -11,6 +11,8 @@
     "crawl": "node scripts/crawl.js",
     "export": "node scripts/export.js",
     "count": "node scripts/count-docs.js",
+    "worker": "node scripts/worker.js",
+    "try-queue": "node scripts/try-queue.js",
     "demo-server": "node scripts/demo-server.js",
     "test": "node --test",
     "user": "node scripts/user.js"
@@ -25,6 +27,7 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
+    "pg-boss": "^12.41.0",
     "robots-parser": "^3.1.2",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
