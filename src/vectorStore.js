@@ -61,16 +61,12 @@ async function searchVectors(vector, { mode = 'section', site, limit = 20 } = {}
 
 // When a page gets a new version, its old pieces are switched off here too,
 // so they are never found again by the meaning search.
+// currentVersion = null switches off ALL its pieces (the page was removed from the website).
 async function deactivateDocument(documentId, currentVersion) {
   await ensureCollection();
-  await client.setPayload(COLLECTION, {
-    wait: true,
-    payload: { active: false },
-    filter: {
-      must: [{ key: 'document_id', match: { value: documentId } }],
-      must_not: [{ key: 'version', match: { value: currentVersion } }],
-    },
-  });
+  const filter = { must: [{ key: 'document_id', match: { value: documentId } }] };
+  if (currentVersion !== null) filter.must_not = [{ key: 'version', match: { value: currentVersion } }];
+  await client.setPayload(COLLECTION, { wait: true, payload: { active: false }, filter });
 }
 
 // Deletes the whole collection (used by "npm run chunk-all -- --rebuild").

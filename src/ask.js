@@ -48,8 +48,11 @@ function citedNumbers(answer) {
   return numbers;
 }
 
+// The AI refuses when its answer STARTS with "I don't know" (or "The sources do not contain...").
+// "I don't know" later in a real answer ("…costs 5.99 [1]. I don't know which edition…")
+// is not a refusal: the cited part is kept.
 function isRefusal(answer) {
-  return /i\s*don'?t\s*know|do(es)? not contain|no information|not mentioned/i.test(answer);
+  return /^\W*(i\s*do\s*n[o']?t\s*know|(the\s+)?sources?\s+do(es)?\s+not\s+contain|there\s+is\s+no\s+information)/i.test(answer.trim());
 }
 
 // Step 4: removes citations to pieces we did not give the AI ([9] when there are 8 sources),

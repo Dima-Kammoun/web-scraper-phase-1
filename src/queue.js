@@ -15,11 +15,12 @@ const FAILED_JOBS = 'failed-jobs';
 
 // Every kind of job the worker knows (what each one does is in src/jobs.js).
 //   hello       -> practice job (step 2)
+//   chunk-document -> a page has a new version: cut it again, switch off its old pieces
 //   embed-chunk -> make the meaning fingerprint of one piece and store it in Qdrant
 //   embed-query -> make the meaning fingerprint of a user's question (for search)
 //   answer-question -> the AI writes an answer from numbered sources (for POST /ask)
 // Each kind has its own waiting line, so a question never waits behind thousands of pieces.
-const QUEUES = ['hello', 'embed-chunk', 'embed-query', 'answer-question'];
+const QUEUES = ['hello', 'chunk-document', 'embed-chunk', 'embed-query', 'answer-question'];
 
 // The retry rules, read from .env (see .env.example).
 const queueRules = {

@@ -443,3 +443,59 @@ Online Books Page list for it?"*
 and a worker job asks llama3.2 to answer only from them, citing [numbers]. Citations to chunks that were not
 retrieved are removed, an answer with no valid citation becomes 'I don't know', and each citation shows its
 URL and a short quote. It answers questions that need two sites, citing both."
+
+---
+
+## 8. When a page changes, update only that page (re-indexing)
+
+🎯 **WHAT:** When the crawler saves a **new version** of a book page (its content changed on the website, or the
+page disappeared), it automatically adds a task **"re-cut this page"** (`chunk-document`) to the waiting line.
+The worker then cuts **only that page** again, **switches off** its old pieces (in PostgreSQL **and** in Qdrant)
+and adds fingerprint tasks for the new pieces.
+
+❓ **WHY:** Without it, when a price changes on a website, my system keeps answering with the **old price**,
+because the old pieces are still there. My teacher asks: *"only that page is re-chunked and re-embedded, and its
+old chunks stop being retrieved"*, and the video must show *"a changed page updating the answer"*.
+
+📚 **EXAMPLE (real test with my demo site):**
+
+| | the answer to "What is the price of the paperback of The Time Machine?" | pieces |
+|---|---|---|
+| before | "… is **5.99** [1]" | version 3: ON |
+| the file now says 4.99 → `npm run crawl -- --new --mode incremental --sites demo` | worker: `The Time Machine version 4 -> … older pieces switched off` | version 3: **off**, version 4: **ON** |
+| after | "… is **4.99** [1]" ✅ | |
+
+Old pieces are **not deleted**, only switched off (`active = false`), so I can still see what the old version said.
+Pieces whose text didn't change ("By H. G. Wells, 1895.") get their fingerprint **from the notebook**, so the AI
+isn't asked again.
+
+**Two places to switch off, and a safety net:**
+- PostgreSQL: `chunks.active = false` → word search ignores them.
+- Qdrant: the label `active: false` → meaning search ignores them.
+- Safety net: before showing results, the search checks again in PostgreSQL that every piece is still active.
+
+**Problem found while testing, and fixed:** the AI answered *"costs 5.99 [1]. I don't know if this is for a
+specific edition"*, and my check saw "I don't know" and threw the whole answer away. Now it's only a refusal
+when the answer **starts** with "I don't know", and the prompt tells the AI never to add it to a real answer.
+
+📁 **FILES:**
+- `src/crawler.js` (changed): after saving a new/changed/removed page, adds a `chunk-document` task (after the
+  database transaction, and a queue problem never stops the crawl).
+- `src/jobs.js` (changed): the `chunk-document` task: re-cut, switch off old pieces in Qdrant, add `embed-chunk` tasks.
+- `src/vectorStore.js` (changed): switch off **all** pieces of a removed page.
+- `src/hybridSearch.js` (changed): the safety net (only active pieces are shown).
+- `src/queue.js` (changed): the new task kind. `scripts/crawl.js`, `scripts/crawl-authors.js`: close the queue at the end.
+- `scripts/show-pieces.js` (new): shows the pieces of a page, ON/off (`npm run pieces -- "The Time Machine"`).
+- `src/ask.js`, `prompts/answer.txt`, `test/ask.test.js` (changed): the "I don't know" fix.
+
+✅ **HOW TO CHECK** (3 windows: `npm.cmd run worker`, `npm.cmd run demo-server`, and one for commands):
+1. `npm.cmd run ask -- "What is the price of the paperback of The Time Machine?" --site demo` → the current price.
+2. Change the paperback price in `demo-site/books/the-time-machine.html` (for example 4.99 → 6.50) and save.
+3. `npm.cmd run crawl -- --new --mode incremental --sites demo` → `changed 200 …the-time-machine.html`.
+4. Worker window: `[chunk-document] … The Time Machine version 5 -> … older pieces switched off`.
+5. `npm.cmd run pieces -- "The Time Machine"` → old version **off (old)**, new version **ON (used)**.
+6. Ask again (step 1) → the **new** price.
+
+💬 **For my report/video:** "When the crawler stores a new version, it queues a chunk-document job: only that page is
+re-chunked, its old chunks are marked inactive in PostgreSQL and in Qdrant so they are never retrieved again, and
+only new text is embedded thanks to the hash cache. Here the price changes from 5.99 to 4.99 and the answer follows."

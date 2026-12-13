@@ -62,5 +62,8 @@ test('the prompt numbers the sources and names their website', () => {
   assert.match(prompt, /\[2\] \(website: The Online Books Page; book: The Italian\)/);
   assert.match(prompt, /Question: Who wrote The Italian\?/);
   assert.ok(isRefusal("I don't know"));
+  assert.ok(isRefusal('The sources do not contain the price.'));
   assert.ok(!isRefusal('Ann Radcliffe [1]'));
+  // A real answer that ends with doubt is still an answer.
+  assert.ok(!isRefusal("It costs 5.99 [1]. I don't know which edition this is."));
 });

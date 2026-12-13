@@ -4,7 +4,31 @@
 const pool = require('./db');
 const config = require('./config');
 const { embed, chat } = require('./models');
-const { saveVector } = require('./vectorStore');
+const { saveVector, deactivateDocument } = require('./vectorStore');
+const { saveChunks } = require('./chunkStore');
+const { addJobs } = require('./queue');
+
+// Re-indexing: a page got a new version (or disappeared). Queued by the crawler.
+//   1. cut ONLY this page again; its older pieces are switched off in PostgreSQL (src/chunkStore.js)
+//   2. switch the older pieces off in Qdrant too, so meaning search never finds them again
+//   3. add "embed-chunk" jobs for the new pieces (unchanged text comes from the notebook)
+async function chunkDocument({ documentId }) {
+  const pieces = await saveChunks(pool, documentId);
+  const {
+    rows: [doc],
+  } = await pool.query(`SELECT title, version, removed FROM documents WHERE id = $1`, [documentId]);
+  // A removed page keeps no active piece at all: switch off every version in Qdrant.
+  await deactivateDocument(documentId, doc.removed ? null : doc.version);
+
+  const { rows: todo } = await pool.query(
+    `SELECT id FROM chunks WHERE document_id = $1 AND active AND embedded_at IS NULL`,
+    [documentId]
+  );
+  await addJobs('embed-chunk', todo.map((r) => ({ chunkId: r.id })));
+  return doc.removed
+    ? `${doc.title}: page removed -> all its pieces switched off`
+    : `${doc.title} version ${doc.version} -> ${pieces.length} pieces, ${todo.length} new fingerprints to make, older pieces switched off`;
+}
 
 // Practice job from step 2: says hello, or fails on purpose.
 async function hello(data) {
@@ -62,4 +86,10 @@ async function answerQuestion({ prompt }) {
   return { message: `answer written (${answer.length} letters)`, answer };
 }
 
-module.exports = { hello, 'embed-chunk': embedChunk, 'embed-query': embedQuery, 'answer-question': answerQuestion };
+module.exports = {
+  hello,
+  'chunk-document': chunkDocument,
+  'embed-chunk': embedChunk,
+  'embed-query': embedQuery,
+  'answer-question': answerQuestion,
+};

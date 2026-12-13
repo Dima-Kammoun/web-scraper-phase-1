@@ -19,6 +19,7 @@
     "embed-all": "node scripts/embed-all.js",
     "search": "node scripts/search.js",
     "ask": "node scripts/ask.js",
+    "pieces": "node scripts/show-pieces.js",
     "demo-server": "node scripts/demo-server.js",
     "test": "node --test",
     "user": "node scripts/user.js"

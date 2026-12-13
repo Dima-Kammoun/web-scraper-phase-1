@@ -10,6 +10,7 @@
 // Press Ctrl+C once to stop safely. Running it again skips the books already saved.
 const cheerio = require('cheerio');
 const pool = require('../src/db');
+const { closeQueue } = require('../src/queue');
 const config = require('../src/config');
 const { fetchPage } = require('../src/fetcher');
 const { fetchWithRetry } = require('../src/retry');
@@ -140,11 +141,13 @@ async function main() {
   await pool.query(`UPDATE crawls SET status = 'finished', finished_at = now() WHERE id = $1`, [crawl.id]);
   console.log(`\nDone: ${pagesUsed} pages visited, ${saved} new Online Books pages saved.`);
   console.log('See the books that are on both sites with: npm run overlap');
+  await closeQueue(); // the crawler may have added re-indexing tasks
   await pool.end();
 }
 
 main().catch(async (err) => {
   console.error('Author crawl failed:', err.message);
+  await closeQueue(); // the crawler may have added re-indexing tasks
   await pool.end();
   process.exit(1);
 });

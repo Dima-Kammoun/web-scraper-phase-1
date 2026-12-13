@@ -17,6 +17,7 @@ const { fetchWithRetry } = require('./retry');
 const { cleanHtml, contentHash } = require('./cleaner');
 const { validateDocument } = require('./validate');
 const { saveDocument, markRemoved } = require('./storage');
+const { addJob } = require('./queue');
 
 const robots = new RobotsChecker();
 const limiter = new RateLimiter({ defaultDelayMs: config.requestDelayMs });
@@ -109,6 +110,7 @@ async function processUrl(page, crawl, log = console.log) {
     let newLinks = 0;
     let outcome = removed ? 'removed' : 'done';
     if (removed) await markRemoved(client, page.id);
+    let changedDocumentId = null; // a page whose pieces must be cut again (Phase 2)
 
     if (res.status >= 200 && res.status < 300 && res.contentType.includes('html')) {
       const links = extractLinks(res.html, url);
@@ -138,7 +140,9 @@ async function processUrl(page, crawl, log = console.log) {
 
       // Book pages: clean -> check -> save (a new version only if the content changed).
       if (isDocumentUrl(url)) {
-        outcome = await storeDocument(client, page, res.html, log);
+        const stored = await storeDocument(client, page, res.html, log);
+        outcome = stored.change;
+        if (outcome === 'new' || outcome === 'changed') changedDocumentId = stored.documentId;
       }
     }
 
@@ -150,7 +154,23 @@ async function processUrl(page, crawl, log = console.log) {
        WHERE id = $1`,
       [crawl.id, +(outcome === 'new' || outcome === 'changed'), +(outcome === 'unchanged'), +(outcome === 'rejected')]
     );
+    if (removed) {
+      // The page disappeared: its pieces must be switched off too.
+      const { rows } = await client.query(`SELECT id FROM documents WHERE page_id = $1`, [page.id]);
+      if (rows[0]) changedDocumentId = rows[0].id;
+    }
     await client.query('COMMIT');
+
+    // Phase 2: a new, changed or removed page -> ask the worker to cut ONLY this page again
+    // (old pieces are switched off, new pieces get their fingerprints). Done after COMMIT,
+    // so the worker sees the new version. A queue problem must never stop the crawl.
+    if (changedDocumentId) {
+      try {
+        await addJob('chunk-document', { documentId: changedDocumentId });
+      } catch (err) {
+        log(`[${page.site}] could not queue re-indexing for document ${changedDocumentId}: ${err.message}`);
+      }
+    }
     return { outcome, status: res.status, newLinks };
   } catch (err) {
     await client.query('ROLLBACK');
@@ -160,7 +180,8 @@ async function processUrl(page, crawl, log = console.log) {
   }
 }
 
-// Cleans one book page, checks it, and saves it. Returns 'new' | 'changed' | 'unchanged' | 'rejected'.
+// Cleans one book page, checks it, and saves it.
+// Returns { change: 'new' | 'changed' | 'unchanged' | 'rejected', documentId }.
 async function storeDocument(client, page, html, log) {
   const cleaned = cleanHtml(html, page.site, page.url);
   const doc = {
@@ -174,11 +195,11 @@ async function storeDocument(client, page, html, log) {
   if (!check.ok) {
     log(`[${page.site}] REJECTED ${page.url}: ${check.reason}`);
     await client.query(`UPDATE pages SET reject_reason = $2 WHERE id = $1`, [page.id, check.reason]);
-    return 'rejected';
+    return { change: 'rejected' };
   }
   await client.query(`UPDATE pages SET reject_reason = NULL, content_hash = $2 WHERE id = $1`, [page.id, doc.contentHash]);
-  const { change } = await saveDocument(client, page.id, doc);
-  return change;
+  const { change, documentId } = await saveDocument(client, page.id, doc);
+  return { change, documentId };
 }
 
 // ---------- Running a crawl ----------

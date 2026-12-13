@@ -68,7 +68,7 @@ async function hybridSearch(q, { site, mode = 'section', limit = 10, candidates 
   const { rows } = await pool.query(
     `SELECT c.id, c.document_id, c.version, c.site, c.url, c.heading_path, c.text, d.title
      FROM chunks c JOIN documents d ON d.id = c.document_id
-     WHERE c.id = ANY($1)`,
+     WHERE c.id = ANY($1) AND c.active`, // safety net: a switched-off piece is never shown
     [best.map((b) => b.chunkId)]
   );
   const byId = new Map(rows.map((r) => [r.id, r]));

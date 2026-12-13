@@ -5,6 +5,7 @@
 //   npm run crawl -- --new                 -> start a new crawl even if one is unfinished
 // Press Ctrl+C once to stop safely (the current page finishes first).
 const pool = require('../src/db');
+const { closeQueue } = require('../src/queue');
 const { startCrawl, runCrawl, findUnfinishedCrawl } = require('../src/crawler');
 
 function parseArgs(argv) {
@@ -48,11 +49,13 @@ async function main() {
     rows: [summary],
   } = await pool.query(`SELECT pages_fetched, errors FROM crawls WHERE id = $1`, [crawl.id]);
   console.log(`Crawl #${crawl.id} ${status}: ${summary.pages_fetched} pages fetched, ${summary.errors} errors`);
+  await closeQueue(); // the crawler may have added re-indexing tasks
   await pool.end();
 }
 
 main().catch(async (err) => {
   console.error('Crawl failed:', err.message);
+  await closeQueue(); // the crawler may have added re-indexing tasks
   await pool.end();
   process.exit(1);
 });
