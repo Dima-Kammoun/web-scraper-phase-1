@@ -48,4 +48,11 @@ async function embedChunk({ chunkId }) {
   return `piece ${chunk.id} (${chunk.mode}) ${chunk.heading_path.slice(0, 60)} -> ${source}`;
 }
 
-module.exports = { hello, 'embed-chunk': embedChunk };
+// Makes the meaning fingerprint of a user's question. The API waits for this result
+// (see runJobAndWait in src/queue.js). Returns { message, vector }.
+async function embedQuery({ text }) {
+  const vector = await embed(text, 'query');
+  return { message: `question "${text.slice(0, 60)}" -> fingerprint made`, vector };
+}
+
+module.exports = { hello, 'embed-chunk': embedChunk, 'embed-query': embedQuery };

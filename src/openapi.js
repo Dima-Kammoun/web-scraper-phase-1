@@ -330,6 +330,45 @@ module.exports = {
         },
       },
     },
+    '/search/hybrid': {
+      get: {
+        tags: ['Search'],
+        summary: 'Hybrid search: word search + meaning (vector) search, mixed with RRF (Phase 2)',
+        description:
+          'Searches the chunks (pieces of pages). Word search = PostgreSQL full-text index; meaning search = Qdrant with nomic-embed-text fingerprints. ' +
+          'The two lists are merged with reciprocal rank fusion: score = sum of 1/(60 + place). Needs the worker running (npm run worker): it makes the question\'s fingerprint.',
+        ...viewerOnly,
+        parameters: [
+          { name: 'q', in: 'query', required: true, schema: { type: 'string' }, example: 'book about a wicked priest' },
+          siteFilter,
+          query('mode', 'Which chunking setting to search', { type: 'string', enum: ['section', 'merged'], default: 'section' }),
+          query('limit', 'How many results (max 50)', { type: 'integer', default: 10, minimum: 1, maximum: 50 }),
+        ],
+        responses: {
+          200: json({
+            type: 'object',
+            properties: {
+              q: { type: 'string' },
+              mode: { type: 'string' },
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    rank: { type: 'integer' }, chunkId: { type: 'integer' }, documentId: { type: 'integer' }, version: { type: 'integer' },
+                    site: { type: 'string' }, title: { type: 'string' }, url: { type: 'string' }, headingPath: { type: 'string', example: 'The Italian > Book details' },
+                    snippet: { type: 'string' }, rrfScore: { type: 'number' },
+                    keywordRank: { type: 'integer', nullable: true }, keywordScore: { type: 'number', nullable: true },
+                    vectorRank: { type: 'integer', nullable: true }, vectorScore: { type: 'number', nullable: true },
+                  },
+                },
+              },
+            },
+          }),
+          ...errors,
+        },
+      },
+    },
     '/failed': {
       get: {
         tags: ['Admin'],

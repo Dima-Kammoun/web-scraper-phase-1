@@ -10,6 +10,14 @@ const handlers = require('../src/jobs');
 // Embedding: 2 at once keeps Ollama busy without overloading the computer.
 const CONCURRENCY = { 'embed-chunk': 2 };
 
+// Speed settings per kind of job:
+//   burstWhenReadyExceeds -> when many jobs are waiting, take the next one at once (no 1-second pause)
+//   pollingIntervalSeconds -> how often to look for new jobs when the line is quiet
+const SPEED = {
+  'embed-chunk': { burstWhenReadyExceeds: 1 },
+  'embed-query': { pollingIntervalSeconds: 0.5 }, // a user is waiting for this one
+};
+
 // With thousands of small jobs, print one line every 100 jobs (failures are always printed).
 const PRINT_EVERY = { 'embed-chunk': 100 };
 const done = {};
@@ -24,18 +32,22 @@ async function main() {
       pollingIntervalSeconds: 1, // check the waiting line every second
       includeMetadata: true, // also give us the retry counters
       localConcurrency: CONCURRENCY[name] || 1,
+      ...SPEED[name],
     };
     await queue.work(name, options, async ([job]) => {
       const attempt = job.retryCount + 1;
       const maxAttempts = job.retryLimit + 1;
       try {
-        const message = await handlers[name](job.data);
+        // A job gives back either a short sentence, or { message, ...result } when the API waits for a result.
+        const result = await handlers[name](job.data);
+        const message = typeof result === 'string' ? result : result.message;
         done[name]++;
         const every = PRINT_EVERY[name] || 1;
         if (done[name] % every === 0 || attempt > 1) {
           const count = every > 1 ? ` (${done[name]} done)` : '';
           console.log(`[${name}] try ${attempt} of ${maxAttempts}: ${message}${count}`);
         }
+        return result; // pg-boss saves it as the job's "output", where the API can read it
       } catch (err) {
         const next = attempt < maxAttempts ? 'will try again later' : 'no tries left -> moved to "failed-jobs"';
         console.log(`[${name}] job ${job.id.slice(0, 8)} try ${attempt} of ${maxAttempts} FAILED: ${err.message} (${next})`);

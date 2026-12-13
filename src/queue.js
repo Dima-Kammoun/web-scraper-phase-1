@@ -16,7 +16,9 @@ const FAILED_JOBS = 'failed-jobs';
 // Every kind of job the worker knows (what each one does is in src/jobs.js).
 //   hello       -> practice job (step 2)
 //   embed-chunk -> make the meaning fingerprint of one piece and store it in Qdrant
-const QUEUES = ['hello', 'embed-chunk'];
+//   embed-query -> make the meaning fingerprint of a user's question (for search)
+// Each kind has its own waiting line, so a question never waits behind thousands of pieces.
+const QUEUES = ['hello', 'embed-chunk', 'embed-query'];
 
 // The retry rules, read from .env (see .env.example).
 const queueRules = {
@@ -60,9 +62,28 @@ async function addJobs(name, dataList) {
   return dataList.length;
 }
 
+// Puts one job in the line and WAITS for the worker to finish it, then returns its result.
+// Used by the API: AI work must run on the worker, never inside the API itself,
+// so the API asks the worker and waits (checking every 100 ms, at most `timeoutMs`).
+// If a try fails, the queue retries it as usual; we only give up when it is finally failed.
+async function runJobAndWait(name, data, { timeoutMs = 60000 } = {}) {
+  const q = await getQueue();
+  const id = await q.send(name, data);
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const [job] = await q.findJobs(name, { id });
+    if (job && job.state === 'completed') return job.output;
+    if (job && (job.state === 'failed' || job.state === 'cancelled')) {
+      throw new Error(`The worker could not do "${name}": ${JSON.stringify(job.output).slice(0, 200)}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`No answer from the worker for "${name}" after ${timeoutMs / 1000} s. Is "npm run worker" running?`);
+}
+
 async function closeQueue() {
   if (boss) await boss.stop({ graceful: true });
   boss = null;
 }
 
-module.exports = { getQueue, addJob, addJobs, closeQueue, QUEUES, FAILED_JOBS };
+module.exports = { getQueue, addJob, addJobs, runJobAndWait, closeQueue, QUEUES, FAILED_JOBS };

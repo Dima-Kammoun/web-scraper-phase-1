@@ -9,6 +9,7 @@ const { login, requireRole } = require('./auth');
 const { launchCrawl, runningCrawlId, launchRetry, isRetrying } = require('./crawlManager');
 const { SITES, DEFAULT_SITES } = require('./sites');
 const openapi = require('./openapi');
+const { hybridSearch } = require('./hybridSearch');
 
 const viewer = requireRole('viewer'); // viewers AND admins may pass
 const admin = requireRole('admin'); // only admins may pass
@@ -315,6 +316,19 @@ function createApp() {
       [q, site, pageSize, offset]
     );
     res.json({ q, site, total, page, pageSize, items: rows });
+  });
+
+  // Phase 2: word search + meaning search mixed with RRF (see src/hybridSearch.js).
+  // The question's fingerprint is made by the worker, so "npm run worker" must be running.
+  app.get('/search/hybrid', viewer, async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    if (!q) throw httpError(400, 'q (the search words) is required');
+    const site = siteParam(req.query.site);
+    const mode = req.query.mode || 'section';
+    if (!['section', 'merged'].includes(mode)) throw httpError(400, 'mode must be "section" or "merged"');
+    const limit = intParam(req.query.limit, 'limit', { min: 1, max: 50, fallback: 10 });
+    const items = await hybridSearch(q, { site, mode, limit });
+    res.json({ q, site, mode, items });
   });
 
   // ----- failed URLs -----

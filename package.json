@@ -17,6 +17,7 @@
     "overlap": "node scripts/show-overlap.js",
     "chunk-all": "node scripts/chunk-all.js",
     "embed-all": "node scripts/embed-all.js",
+    "search": "node scripts/search.js",
     "demo-server": "node scripts/demo-server.js",
     "test": "node --test",
     "user": "node scripts/user.js"

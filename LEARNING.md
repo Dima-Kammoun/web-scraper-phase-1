@@ -315,3 +315,59 @@ All model calls are in **one file** (`src/models.js`), so I can swap the model b
 💬 **For my report/video:** "Each chunk is embedded with nomic-embed-text through Ollama, as a queued
 job with retries. Embeddings are cached by the text's hash, so unchanged text is never embedded twice.
 Vectors and a small payload are stored in Qdrant, text and metadata in PostgreSQL. Total cost: $0."
+
+---
+
+## 6. Search with words AND meaning together ("hybrid search")
+
+🎯 **WHAT:** One search that asks **two detectives**, word search and meaning search, and **mixes
+their two lists into one** best list. I can also choose one site only.
+
+❓ **WHY:** Each detective misses things:
+- 🔍 **Word search** (my Phase 1 PostgreSQL full-text search) misses different words: "priest" ≠ "monk".
+- 🧠 **Meaning search** (Qdrant, step 5) can miss exact names and codes ("Scott Pilgrim #1", a UPC code).
+
+Together they miss much less. My teacher asks for exactly this: *combine keyword search with vector search*.
+
+📚 **EXAMPLE (real result):** I search *"Jane Austen novel about marriage"*:
+
+| place | piece | word place | meaning place | mixed score |
+|---|---|---|---|---|
+| 1 | Pride and Prejudice > Description | 4 | 1 | 0.03202 |
+| 2 | Pride and Prejudice > Book details | 3 | 4 | 0.03150 |
+| 3 | Jane Eyre > Description | 6 | 3 | 0.03102 |
+
+**How the lists are mixed: RRF** (*reciprocal rank fusion*). Each list gives a piece points for its place:
+**1 / (60 + place)**. 1st place = 1/61, 2nd = 1/62, … A piece found by **both** detectives collects points
+**twice**, so it rises to the top. Pride and Prejudice > Description: 1/(60+4) + 1/(60+1) = **0.03202**.
+(60 is the usual number: it stops one list's 1st place from winning alone.)
+
+**Word search on pieces:** a piece matches if it contains **any** of the question's words (an "OR" search),
+and pieces with more and rarer matching words rank higher. It uses the same PostgreSQL technology as
+Phase 1 (*tsvector* + *GIN index*), but on each piece instead of each whole page.
+
+**AI never runs inside the API:** the question's meaning fingerprint is made by the **worker**. The search
+puts a task `embed-query` in the waiting line and waits for its answer (about 0.2 s). Questions have
+**their own waiting line**, so they never wait behind thousands of piece tasks.
+
+**Speed fix:** the worker first paused 1 second between two tasks (only ~2 fingerprints per second).
+I turned on pg-boss's "burst" setting: when many tasks wait, it takes the next one at once → **~22 per second**.
+
+📁 **FILES:**
+- `src/hybridSearch.js` (new): asks both detectives and mixes the lists with RRF.
+- `src/queue.js` (changed): `runJobAndWait`: put a task in the line and wait for its result; new task kind `embed-query`.
+- `src/jobs.js` (changed): the `embed-query` task (fingerprint of a question).
+- `scripts/worker.js` (changed): gives tasks' results back to the API; "burst" speed setting.
+- `src/api.js`, `src/openapi.js` (changed): new web address `GET /search/hybrid?q=&site=&mode=&limit=` (login needed), shown in Swagger (`/docs`).
+- `scripts/search.js` (new): try it in PowerShell (`npm run search -- "..."`).
+- `test/hybridSearch.test.js` (new): 3 automatic checks of the mixing rule.
+
+✅ **HOW TO CHECK** (the worker must be running):
+- `npm.cmd run search -- "book about a wicked priest"` → a table with *word place*, *meaning place*, *mixed score*; *The Italian* near the top.
+- `npm.cmd run search -- "Agatha Christie" --site onlinebooks` → only Online Books Page results.
+- http://localhost:3000/docs → log in → `GET /search/hybrid` → *Try it out*.
+- `npm.cmd test` → `pass 59`, `fail 0`.
+
+💬 **For my report/video:** "Hybrid retrieval combines PostgreSQL full-text search and Qdrant vector search
+on the chunks, merged with reciprocal rank fusion, score = sum of 1/(60 + rank), with an optional site filter.
+The question's embedding is computed by the worker through the queue, never inside the API request."
