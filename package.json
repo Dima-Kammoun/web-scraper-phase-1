@@ -15,6 +15,7 @@
     "try-queue": "node scripts/try-queue.js",
     "crawl-authors": "node scripts/crawl-authors.js",
     "overlap": "node scripts/show-overlap.js",
+    "chunk-all": "node scripts/chunk-all.js",
     "demo-server": "node scripts/demo-server.js",
     "test": "node --test",
     "user": "node scripts/user.js"

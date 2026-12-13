@@ -121,3 +121,28 @@ CREATE TABLE IF NOT EXISTS users (
   role          TEXT NOT NULL CHECK (role IN ('admin', 'viewer')),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ================= Phase 2 =================
+
+-- 10. chunks: small pieces of each book page, for the AI (made by src/chunker.js).
+--     Old pieces are never deleted when a page changes: they are marked active = false,
+--     so they stop being used in answers but we can still see what the old version said.
+CREATE TABLE IF NOT EXISTS chunks (
+  id           SERIAL PRIMARY KEY,
+  document_id  INT NOT NULL REFERENCES documents(id),
+  version      INT NOT NULL,                  -- which version of the page it was cut from
+  site         TEXT NOT NULL,
+  url          TEXT NOT NULL,                 -- source address, for citations
+  mode         TEXT NOT NULL CHECK (mode IN ('section', 'merged')),  -- how it was cut
+  chunk_index  INT NOT NULL,                  -- 0 = first piece of the page, 1 = second, ...
+  heading_path TEXT NOT NULL,                 -- "The Italian > Description"
+  text         TEXT NOT NULL,
+  content_hash TEXT NOT NULL,                 -- fingerprint of the text: same text = same hash
+  active       BOOLEAN NOT NULL DEFAULT true, -- false = from an old page version, not used any more
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  search_vector TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', text)) STORED,
+  UNIQUE (document_id, version, mode, chunk_index)
+);
+CREATE INDEX IF NOT EXISTS chunks_active_idx ON chunks (mode, active, site);
+CREATE INDEX IF NOT EXISTS chunks_hash_idx ON chunks (content_hash);
+CREATE INDEX IF NOT EXISTS chunks_search_idx ON chunks USING GIN (search_vector);

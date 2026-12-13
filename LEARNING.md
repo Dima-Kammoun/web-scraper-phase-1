@@ -187,3 +187,63 @@ It reuses my Phase 1 crawler (retries, `failed_urls`, versions), so the new page
 💬 **For my report/video:** "My three sites barely overlapped, so I crawled extra Online Books Page records
 for the authors already on Standard Ebooks, keeping only titles found on both sites, with robots.txt
 respected and a 5-second delay. This gave me shared books for multi-source questions."
+
+---
+
+## 4. Cut each book page into small pieces ("chunks")
+
+🎯 **WHAT:** A program that cuts each saved book page into **small pieces** called **chunks**,
+one piece per part of the page, and saves them in a new table called `chunks`
+(a table = a spreadsheet inside my database).
+
+❓ **WHY:** When someone asks a question, the AI must read **only the useful part** of a page, not the
+whole page. With whole pages:
+- the AI gets confused by unhelpful text ("Download for Kindle", "Donate");
+- it can't say **exactly where** the answer came from;
+- too many whole pages don't fit in what the AI can read at once.
+
+My teacher says: cut using the page's own **headings**, and never cut a table in the middle of a row.
+
+📚 **EXAMPLE, my page *The Italian*** ("section" mode, 12 pieces):
+
+| Piece | Heading path | What's inside |
+|---|---|---|
+| 0 | The Italian > Book details | Author: Ann Radcliffe, Subjects: Fiction, Word count: 172670 … |
+| 2 | The Italian > Description | "Vincentio di Vivaldi, the only son and heir of the rich…" |
+| 4 | The Italian > Read free | "This ebook is thought to be free of copyright…" |
+| 7 | The Italian > A brief history of this ebook | update dates |
+
+- **Piece 0 "Book details"** is made from my Phase 1 *fields* (author, subjects, price, rating…),
+  because they are not in the page text, but people will ask about them.
+- The **heading path** (for example `The Italian > Description`) is written at the top of each piece, so
+  a piece always says which book and which part it comes from.
+- Each piece also remembers its **page (document id)**, **version**, **web address (URL)** and a
+  **fingerprint of its text** (*hash*: same text = same fingerprint), so we never send the same
+  text to the AI twice.
+
+**Two ways to cut** (my teacher asks me to compare two settings):
+- **"section"**: one piece per heading, max ~1,000 letters → *The Italian* = **12** small pieces.
+- **"merged"**: neighbouring sections glued together, max ~1,500 letters → *The Italian* = **3** bigger pieces.
+  Each glued part keeps its own heading ("Description:") so nothing gets mixed up.
+
+Too-long parts are cut **between sentences** (never mid-sentence) and tables **between rows**.
+When a page gets a new version, its old pieces are switched off (`active = false`), not deleted.
+
+📁 **FILES:**
+- `src/chunker.js` (new): cuts one page into pieces, in "section" or "merged" mode.
+- `src/chunkStore.js` (new): saves the pieces of one page in the `chunks` table and switches off old ones.
+- `scripts/chunk-all.js` (new): cuts **all** my saved pages (`npm run chunk-all`).
+- `db/schema.sql` (changed): the new `chunks` table (with word search on each piece).
+- `test/chunker.test.js` (new): 7 automatic checks, for example "a table is never cut inside a row".
+- `package.json` (changed): adds `npm run chunk-all`.
+
+✅ **HOW TO CHECK:**
+1. `npm.cmd run db:setup` → `Tables ready: chunks, crawls, ...` (my data is kept).
+2. `npm.cmd run chunk-all` → lines like `The Italian -> 12 pieces (section), 3 (merged)`, then a table
+   with the number of pieces per mode.
+3. `npm.cmd test` → `pass 56`, `fail 0`.
+
+💬 **For my report/video:** "I use structure-aware chunking: pages are cut on their own headings,
+tables only between rows and long paragraphs only between sentences. Each chunk stores its document,
+version, URL and heading path. I compare two settings: one chunk per section (max 1,000 characters)
+and merged neighbouring sections (max 1,500 characters)."
