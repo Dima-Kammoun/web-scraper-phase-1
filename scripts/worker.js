@@ -17,10 +17,12 @@ const SPEED = {
   'embed-chunk': { burstWhenReadyExceeds: 1 },
   'embed-query': { pollingIntervalSeconds: 0.5 }, // a user is waiting for this one
   'answer-question': { pollingIntervalSeconds: 0.5 }, // a user is waiting for this one too
+  'extract-document': { burstWhenReadyExceeds: 1 }, // one at a time (CONCURRENCY), but no pause between them
+  'extract-llm': { burstWhenReadyExceeds: 1 },
 };
 
-// With thousands of small jobs, print one line every 100 jobs (failures are always printed).
-const PRINT_EVERY = { 'embed-chunk': 100 };
+// With thousands of small jobs, print one line every 100 jobs (failures and rejected AI answers are always printed).
+const PRINT_EVERY = { 'embed-chunk': 100, 'extract-document': 50, 'extract-llm': 20 };
 const done = {};
 
 async function main() {
@@ -44,7 +46,7 @@ async function main() {
         const message = typeof result === 'string' ? result : result.message;
         done[name]++;
         const every = PRINT_EVERY[name] || 1;
-        if (done[name] % every === 0 || attempt > 1) {
+        if (done[name] % every === 0 || attempt > 1 || /REJECTED/.test(message)) {
           const count = every > 1 ? ` (${done[name]} done)` : '';
           console.log(`[${name}] try ${attempt} of ${maxAttempts}: ${message}${count}`);
         }

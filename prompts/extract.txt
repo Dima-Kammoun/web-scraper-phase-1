@@ -1,0 +1,10 @@
+You read a short book description and return where and when the story happens.
+
+Rules:
+1. Use ONLY the description. Do not use what you know about the book.
+2. "place": the city, region or country where the story happens, copied word for word from the description. null if the description does not say.
+3. "period": the time when the story happens (a year, century, era or event such as "Regency-era" or "the French Revolution"), copied word for word from the description. null if the description does not say.
+4. Answer with JSON only, exactly this shape: {"place": string or null, "period": string or null}
+
+Description:
+{{description}}

@@ -64,7 +64,24 @@ appears on several sites, with the source page, page version and supporting text
 
 ```bash
 npm run migrate        # creates the 5 Track 2 tables (book, author, book_author, book_subject, book_source)
+npm run worker         # (own window) does the extraction jobs
+npm run extract-all    # queues one "extract-document" job per page of the 3 book sites
+npm run entities       # counts + one book with all its facts and proof (default: "Pride and Prejudice")
+npm run demo:update-facts   # shows that facts from an old page version are removed
 ```
+
+How the tables are filled:
+1. **Selector fields first** (no AI): author, birth/death years, subjects, category, word count, call number, price,
+   rating… come from the fields already extracted by `src/siteRules.js` ([src/extract.js](src/extract.js)).
+2. **The LLM only for facts inside description text**: where and when the story happens, from Standard Ebooks
+   descriptions ([src/extractLlm.js](src/extractLlm.js), prompt [prompts/extract.txt](prompts/extract.txt)). Ollama JSON
+   mode; the answer is validated with **Zod** and each value must appear in the description. Invalid answers are
+   logged to `logs/llm-rejected.jsonl` and never saved.
+3. **Deduplication**: "Austen, Jane, 1775-1817" and "Jane Austen" get the same key (`austen jane`), so one author row;
+   the same title + author surname gives one book row ([src/entityStore.js](src/entityStore.js)).
+4. **Provenance** on every fact row: source URL, document id + version, supporting text, method (`selector`/`llm`).
+5. **Updates**: when the crawler stores a new page version, `chunk-document` also queues `extract-document`; that
+   page's rows from older versions are deleted, then books/authors no page supports any more are deleted.
 
 Table design: [docs/track2-schema.md](docs/track2-schema.md).
 

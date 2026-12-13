@@ -618,3 +618,48 @@ the exact words that prove it.
 💬 **For my report/video:** "For Track 2 I designed five tables (book, author, book_author, book_subject,
 book_source) with typed columns and foreign keys; every fact keeps its source page, page version and supporting
 text, so each record can be traced back to the web page it came from."
+
+---
+
+## 11. Fill the tables: read the book facts from every page
+
+🎯 **WHAT:** A job (a task in the waiting line) reads each page's facts and puts them in the 5 tables.
+- Facts in a **fixed spot** of the page (author, years, subjects, words, price…) are copied **without AI**.
+- The **AI** is used for only one thing: **where and when** the story happens, from the short description.
+
+❓ **WHY:** Empty tables can't answer anything. Fixed spots are always right, so we use them first.
+The small AI sometimes invents things, so every AI answer is **checked**, and bad answers are rejected and written down.
+
+📚 **EXAMPLE:**
+- Online Books: "Austen, Jane, **1775-1817**" + Standard Ebooks: "Jane Austen" → **1** author, *Jane Austen (1775–1817)*.
+- *Pride and Prejudice* → **1** book with **2** sources: 121,970 words (Standard Ebooks) and call number PR4034 .P7 (Online Books).
+- Description "A **Regency-era** novel of manners…" → the AI says period = "Regency-era" ✅ (it is written there).
+- Description "a young **Scottish** man…" → the AI says place = "Scotland" ❌ **rejected**: "Scotland" is not written there, it's a guess.
+- **Updates:** if the page "A Light in the Attic" changes (new title, new price), its old facts and the old book are deleted.
+
+Each AI answer goes through 2 checks:
+1. **Zod** (a checker) makes sure the answer has exactly the shape `{"place": text or null, "period": text or null}`.
+2. Each value must really be **written in the description**.
+
+Rejected answers go to `logs/llm-rejected.jsonl` and are never saved.
+
+**Result:** 780 books, 340 authors, 939 page sources, 158 books merged from 2+ sites, 157 AI facts saved, 14 AI answers rejected.
+
+📁 **FILES:**
+- `src/extract.js` (new): reads the fixed-spot facts and turns author names into a matching key ("austen jane").
+- `src/extractLlm.js` + `prompts/extract.txt` (new): asks the AI, checks the answer (Zod + "is it written there?"), logs rejects.
+- `src/entityStore.js` (new): saves into the 5 tables, reuses existing books/authors, removes old-version facts and orphans (records no page supports).
+- `src/jobs.js`, `src/queue.js`, `scripts/worker.js` (changed): new jobs `extract-document` and `extract-llm`. A changed page is re-read automatically.
+- `scripts/extract-all.js` (new): `npm run extract-all` queues all pages.
+- `scripts/show-entities.js` (new): `npm run entities` shows counts and one book with its proof.
+- `scripts/demo-update-facts.js` (new): `npm run demo:update-facts` shows old facts disappearing.
+- `test/extract.test.js`, `test/extractLlm.test.js` (new): 11 tests.
+
+✅ **HOW TO CHECK** (window 1: `npm.cmd run worker`):
+- `npm.cmd run extract-all` → `Added 939 "extract-document" jobs`, then wait about 10 minutes for the AI part.
+- `npm.cmd run entities` → the counts, then *Pride and Prejudice*: 1 author (1775–1817), 2 sources, subjects, period "Regency-era".
+- `npm.cmd run demo:update-facts` → step 2 shows the new price and category, and **0** books with the old title. Step 3 is back to normal.
+
+💬 **For my report/video:** "Facts are read from the page's fixed spots first; the local AI is only used for where and
+when the story happens, and its JSON answer is checked with Zod and against the description, so invented values are
+rejected and logged. Every row keeps its source page, version and proof, and facts from an old page version are removed."

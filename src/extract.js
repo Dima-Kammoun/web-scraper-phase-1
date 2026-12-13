@@ -1,0 +1,112 @@
+// Track 2, part 1: reads the book facts that sit in FIXED SPOTS of a page (no AI).
+// The spots were already found by src/siteRules.js when the page was crawled, and saved in documents.fields.
+// This file only turns those fields into clean records: book, authors, subjects, and the page's own facts.
+//   extractFacts(doc) -> { book, authors, subjects, source, description } or null
+// It is a pure function (no database), so it is easy to test.
+const { simplify, normalizeTitle } = require('./normalize');
+
+// Sites with selector rules. The local demo site has none, so it is skipped.
+const SITES = ['standardebooks', 'onlinebooks', 'books'];
+
+// Words in an author string that are not part of the name: "Doyle, Arthur Conan, Sir, 1859-1930".
+const TITLE_WORDS = /^(sir|saint|lady|lord|dame|jr\.?|sr\.?|ed\.?|editor|translator|tr\.?|illustrator|active .*|fl\. .*|ca\. .*|\d+(st|nd|rd|th) century)$/i;
+
+// "1775-1817" -> {1775, 1817}, "1775-" -> {1775, null}, "-1817" -> {null, 1817}, "b. 1890" / "d. 1890".
+function parseYears(part) {
+  const p = part.trim();
+  let m = p.match(/^(\d{3,4})?\s*-\s*(\d{3,4})?$/);
+  if (m && (m[1] || m[2])) return { birthYear: m[1] ? +m[1] : null, deathYear: m[2] ? +m[2] : null };
+  m = p.match(/^(b|born|d|died)\.?\s*(\d{3,4})$/i);
+  if (m) return /^b/i.test(m[1]) ? { birthYear: +m[2], deathYear: null } : { birthYear: null, deathYear: +m[2] };
+  return null;
+}
+
+// One author, written either way, becomes the same key:
+//   "Austen, Jane, 1775-1817" -> name "Jane Austen", key "austen jane", born 1775, died 1817
+//   "Jane Austen"             -> name "Jane Austen", key "austen jane"
+//   "Haggard, H. Rider (Henry Rider), 1856-1925" and "H. Rider Haggard" -> key "haggard h rider"
+function parseAuthor(raw) {
+  const text = String(raw || '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  let family;
+  let given = '';
+  let years = { birthYear: null, deathYear: null };
+
+  if (text.includes(',')) {
+    const parts = text.split(',').map((s) => s.trim()).filter(Boolean);
+    family = parts.shift();
+    for (const part of parts) {
+      const y = parseYears(part);
+      if (y) years = y;
+      else if (!TITLE_WORDS.test(part) && !given) given = part;
+    }
+  } else {
+    const words = text.split(' ');
+    while (words.length > 1 && /^(jr\.?|sr\.?|ii|iii)$/i.test(words[words.length - 1])) words.pop();
+    family = words.pop();
+    given = words.join(' ');
+  }
+  const nameKey = simplify(`${family} ${given}`);
+  if (!nameKey) return null;
+  if (years.birthYear && years.deathYear && years.deathYear < years.birthYear) years = { birthYear: null, deathYear: null };
+  return {
+    name: given ? `${given} ${family}` : family,
+    nameKey,
+    familyKey: simplify(family),
+    ...years,
+    supportingText: String(raw).trim(),
+  };
+}
+
+const splitAuthors = (text) => String(text || '').split(/\s*;\s*/).filter(Boolean);
+
+// A number only if it really is one (typed columns must not get "abc").
+const num = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+
+function extractFacts(doc) {
+  if (!SITES.includes(doc.site) || !doc.title) return null;
+  const f = doc.fields || {};
+
+  const authors = [];
+  for (const raw of splitAuthors(f.author)) {
+    const a = parseAuthor(raw);
+    if (a && !authors.some((x) => x.nameKey === a.nameKey)) authors.push(a);
+  }
+
+  const subjects = [];
+  const addSubject = (kind, name) => {
+    const nameKey = simplify(name);
+    if (nameKey && !subjects.some((s) => s.kind === kind && s.nameKey === nameKey)) {
+      subjects.push({ kind, name: String(name).trim(), nameKey, supportingText: String(name).trim() });
+    }
+  };
+  for (const s of f.subjects || []) addSubject('subject', s);
+  // Books to Scrape puts junk like "Default" or "Add a comment" in the category spot for some books.
+  if (f.category && !/^(default|add a comment)$/i.test(f.category)) addSubject('category', f.category);
+
+  // The page's own typed facts, and the field values they were read from (the proof).
+  const source = {
+    wordCount: num(f.wordCount),
+    readingEase: num(f.readingEase),
+    callNumber: f.callNumber || null,
+    price: num(f.price),
+    currency: f.price !== undefined ? f.currency || null : null,
+    inStock: num(f.inStock),
+    rating: num(f.rating),
+    upc: f.upc || null,
+  };
+  const proof = ['author', 'wordCount', 'readingEase', 'callNumber', 'price', 'inStock', 'rating', 'upc']
+    .filter((k) => f[k] !== undefined && f[k] !== '')
+    .map((k) => `${k}: ${f[k]}`);
+  source.supportingText = [`title: ${doc.title}`, ...proof].join('; ');
+
+  return {
+    book: { title: doc.title, titleKey: normalizeTitle(doc.title), authorKey: authors[0]?.familyKey || '' },
+    authors,
+    subjects,
+    source,
+    description: f.summary || '', // only Standard Ebooks has one; the AI reads it (src/extractLlm.js)
+  };
+}
+
+module.exports = { extractFacts, parseAuthor, parseYears, SITES };

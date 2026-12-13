@@ -20,7 +20,9 @@ const FAILED_JOBS = 'failed-jobs';
 //   embed-query -> make the meaning fingerprint of a user's question (for search)
 //   answer-question -> the AI writes an answer from numbered sources (for POST /ask)
 // Each kind has its own waiting line, so a question never waits behind thousands of pieces.
-const QUEUES = ['hello', 'chunk-document', 'embed-chunk', 'embed-query', 'answer-question'];
+//   extract-document -> Track 2: read the book facts of one page into the 5 tables (src/entityStore.js)
+//   extract-llm     -> Track 2: the AI reads where/when the story happens from the description
+const QUEUES = ['hello', 'chunk-document', 'embed-chunk', 'embed-query', 'answer-question', 'extract-document', 'extract-llm'];
 
 // The retry rules, read from .env (see .env.example).
 const queueRules = {

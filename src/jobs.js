@@ -6,7 +6,9 @@ const config = require('./config');
 const { embed, chat } = require('./models');
 const { saveVector, deactivateDocument } = require('./vectorStore');
 const { saveChunks } = require('./chunkStore');
-const { addJobs } = require('./queue');
+const { addJob, addJobs } = require('./queue');
+const { saveFacts, saveLlmFacts } = require('./entityStore');
+const { buildPrompt, checkAnswer, logRejected } = require('./extractLlm');
 
 // Re-indexing: a page got a new version (or disappeared). Queued by the crawler.
 //   1. cut ONLY this page again; its older pieces are switched off in PostgreSQL (src/chunkStore.js)
@@ -25,6 +27,8 @@ async function chunkDocument({ documentId }) {
     [documentId]
   );
   await addJobs('embed-chunk', todo.map((r) => ({ chunkId: r.id })));
+  // Track 2: read this page's book facts again too (old-version facts are removed there).
+  await addJob('extract-document', { documentId });
   return doc.removed
     ? `${doc.title}: page removed -> all its pieces switched off`
     : `${doc.title} version ${doc.version} -> ${pieces.length} pieces, ${todo.length} new fingerprints to make, older pieces switched off`;
@@ -86,7 +90,31 @@ async function answerQuestion({ prompt }) {
   return { message: `answer written (${answer.length} letters)`, answer };
 }
 
+// Track 2: reads the fixed-spot facts of one page into the 5 tables, merging books and authors
+// that already exist. If the page has a description not read yet, an "extract-llm" job is added.
+async function extractDocument({ documentId }) {
+  const r = await saveFacts(documentId);
+  const gone = r.orphans && (r.orphans.books || r.orphans.authors) ? `, deleted ${r.orphans.books} book(s) / ${r.orphans.authors} author(s) no page supports any more` : '';
+  if (r.skipped) return `page ${documentId} ${r.title || ''}: ${r.skipped}, ${r.removedOld} old fact(s) removed${gone}`;
+  if (r.needsLlm) await addJob('extract-llm', { documentId, version: r.version, description: r.description });
+  return `${r.title} v${r.version} -> book ${r.bookId}, ${r.authors} author(s), ${r.subjects} subject(s)${r.needsLlm ? ', AI step queued' : ''}${gone}`;
+}
+
+// Track 2: the AI reads where and when the story happens. The answer is checked (shape with Zod,
+// and each value must be written in the description); rejected answers are logged, never saved.
+// A rejected answer does NOT fail the job: asking again would give the same answer (temperature 0).
+async function extractLlm({ documentId, version, description }) {
+  const raw = await chat(buildPrompt(description), { json: true });
+  const { facts, rejected } = checkAnswer(raw, description);
+  if (rejected.length) logRejected({ documentId, version, reasons: rejected, raw });
+  const saved = await saveLlmFacts(documentId, version, facts, description);
+  const found = facts.map((f) => `${f.kind}="${f.name}"`).join(', ') || 'nothing';
+  return `page ${documentId} v${version}: AI found ${found}, saved ${saved}${rejected.length ? `, REJECTED: ${rejected.join('; ')}` : ''}`;
+}
+
 module.exports = {
+  'extract-document': extractDocument,
+  'extract-llm': extractLlm,
   hello,
   'chunk-document': chunkDocument,
   'embed-chunk': embedChunk,
