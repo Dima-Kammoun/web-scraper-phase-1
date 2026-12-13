@@ -1,0 +1,316 @@
+{
+  "about": "30 evaluation questions built from the crawled pages (December 2026). Every answer was checked against the stored pages with eval/check-questions.js. mustInclude: a list of facts; an answer is correct when it contains, for EVERY fact, at least one of its spellings (case-insensitive). Unanswerable questions: notInSources lists words that must NOT appear in the pages named in checkPages.",
+  "questions": [
+    {
+      "id": "S01",
+      "category": "single_fact",
+      "question": "How many words does the Standard Ebooks edition of Pride and Prejudice have?",
+      "expectedAnswer": "121,970 words",
+      "mustInclude": [["121970", "121,970", "121 970"]],
+      "sourceUrls": ["https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice"]
+    },
+    {
+      "id": "S02",
+      "category": "single_fact",
+      "question": "Who wrote The Lodger?",
+      "expectedAnswer": "Marie Belloc Lowndes",
+      "mustInclude": [["Lowndes"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500"
+      ]
+    },
+    {
+      "id": "S03",
+      "category": "single_fact",
+      "question": "What is the price of A Light in the Attic on Books to Scrape?",
+      "expectedAnswer": "£51.77",
+      "mustInclude": [["51.77"]],
+      "sourceUrls": ["https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"]
+    },
+    {
+      "id": "S04",
+      "category": "single_fact",
+      "question": "How many copies of Sharp Objects are in stock on Books to Scrape?",
+      "expectedAnswer": "20 copies",
+      "mustInclude": [["20"]],
+      "sourceUrls": ["https://books.toscrape.com/catalogue/sharp-objects_997/index.html"]
+    },
+    {
+      "id": "S05",
+      "category": "single_fact",
+      "question": "What reading ease score does Standard Ebooks give A Treatise of Human Nature?",
+      "expectedAnswer": "38.69",
+      "mustInclude": [["38.69"]],
+      "sourceUrls": ["https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature"]
+    },
+    {
+      "id": "S06",
+      "category": "single_fact",
+      "question": "Which library call number does The Online Books Page give for The Prince by Machiavelli?",
+      "expectedAnswer": "JC143 .M38",
+      "mustInclude": [["JC143"]],
+      "sourceUrls": ["https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712"]
+    },
+    {
+      "id": "S07",
+      "category": "single_fact",
+      "question": "In which category is Tipping the Velvet listed on Books to Scrape?",
+      "expectedAnswer": "Historical Fiction",
+      "mustInclude": [["Historical Fiction"]],
+      "sourceUrls": ["https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html"]
+    },
+    {
+      "id": "S08",
+      "category": "single_fact",
+      "question": "What is the UPC code of Soumission on Books to Scrape?",
+      "expectedAnswer": "6957f44c3847a760",
+      "mustInclude": [["6957f44c3847a760"]],
+      "sourceUrls": ["https://books.toscrape.com/catalogue/soumission_998/index.html"]
+    },
+    {
+      "id": "S09",
+      "category": "single_fact",
+      "question": "In The Sea-Wolf, which literary critic is pressed into service aboard a seal-hunting schooner?",
+      "expectedAnswer": "Humphrey Van Weyden",
+      "mustInclude": [["Van Weyden", "Humphrey"]],
+      "sourceUrls": ["https://standardebooks.org/ebooks/jack-london/the-sea-wolf"]
+    },
+    {
+      "id": "S10",
+      "category": "single_fact",
+      "question": "According to The Online Books Page, who published There is Confusion and in which year?",
+      "expectedAnswer": "Boni and Liveright, New York, 1924",
+      "mustInclude": [["Boni"], ["1924"]],
+      "sourceUrls": ["https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp82373"]
+    },
+
+    {
+      "id": "M01",
+      "category": "multi_source",
+      "question": "How many words does the Standard Ebooks edition of Pride and Prejudice have, and which subjects does The Online Books Page list for it?",
+      "expectedAnswer": "121,970 words (Standard Ebooks); subjects include Courtship, Social classes, Young women, Sisters, England (The Online Books Page)",
+      "mustInclude": [["121970", "121,970"], ["Courtship", "Social classes", "Young women", "Sisters"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795"
+      ]
+    },
+    {
+      "id": "M02",
+      "category": "multi_source",
+      "question": "Who wrote The Italian according to Standard Ebooks, and which subjects does The Online Books Page list for it?",
+      "expectedAnswer": "Ann Radcliffe; Abduction, Monks and Inquisition -- Italy -- Fiction",
+      "mustInclude": [["Radcliffe"], ["Monks", "Abduction", "Inquisition"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp26709"
+      ]
+    },
+    {
+      "id": "M03",
+      "category": "multi_source",
+      "question": "Which subjects do Standard Ebooks and The Online Books Page each give for The Lodger?",
+      "expectedAnswer": "Standard Ebooks: Fiction, Mystery; The Online Books Page: Jack the Ripper, Serial murders, Whitechapel (London)",
+      "mustInclude": [["Mystery"], ["Ripper", "Serial murders", "Whitechapel"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500"
+      ]
+    },
+    {
+      "id": "M04",
+      "category": "multi_source",
+      "question": "What does Standard Ebooks say Walden is about, and who published the edition listed on The Online Books Page?",
+      "expectedAnswer": "Thoreau's report on solitude, simplicity and self-reliance; published by Ticknor and Fields, Boston, 1854",
+      "mustInclude": [["solitude", "simplicity", "self-reliance"], ["Ticknor"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/henry-david-thoreau/walden",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp30079"
+      ]
+    },
+    {
+      "id": "M05",
+      "category": "multi_source",
+      "question": "What is the price of The Picture of Dorian Gray on Books to Scrape, and how many words does the Standard Ebooks edition have?",
+      "expectedAnswer": "£29.70 on Books to Scrape; 79,057 words on Standard Ebooks",
+      "mustInclude": [["29.70", "29.7"], ["79057", "79,057"]],
+      "sourceUrls": [
+        "https://books.toscrape.com/catalogue/the-picture-of-dorian-gray_270/index.html",
+        "https://standardebooks.org/ebooks/oscar-wilde/the-picture-of-dorian-gray"
+      ]
+    },
+    {
+      "id": "M06",
+      "category": "multi_source",
+      "question": "What happens in The Murder at the Vicarage according to Standard Ebooks, and who published the edition listed on The Online Books Page?",
+      "expectedAnswer": "A vicar tries to solve a murder that took place in his study; Dodd, Mead and Co., New York, 1930",
+      "mustInclude": [["vicar"], ["Dodd", "Mead"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590"
+      ]
+    },
+
+    {
+      "id": "H01",
+      "category": "multi_hop",
+      "question": "Who wrote The Murder at the Vicarage, and in which years was that author born and did she die according to The Online Books Page?",
+      "expectedAnswer": "Agatha Christie, 1890-1976",
+      "mustInclude": [["Christie"], ["1890"], ["1976"]],
+      "sourceUrls": [
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage"
+      ]
+    },
+    {
+      "id": "H02",
+      "category": "multi_hop",
+      "question": "Standard Ebooks has a book in which the union of two young lovers is threatened by a scheming monk. What is that book's library call number on The Online Books Page?",
+      "expectedAnswer": "The Italian; call number PR5202 .I7",
+      "mustInclude": [["PR5202"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp26709"
+      ]
+    },
+    {
+      "id": "H03",
+      "category": "multi_hop",
+      "question": "Which Standard Ebooks book is about a Victorian dandy whose magical portrait stops him from aging, and in which years did its author live according to The Online Books Page?",
+      "expectedAnswer": "The Picture of Dorian Gray, by Oscar Wilde, 1854-1900",
+      "mustInclude": [["Dorian Gray"], ["1854"], ["1900"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/oscar-wilde/the-picture-of-dorian-gray",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp31812"
+      ]
+    },
+    {
+      "id": "H04",
+      "category": "multi_hop",
+      "question": "Who wrote the Standard Ebooks novel set around the time of the Jack the Ripper murders, and in which year was that author born according to The Online Books Page?",
+      "expectedAnswer": "Marie Belloc Lowndes (The Lodger), born 1868",
+      "mustInclude": [["Lowndes"], ["1868"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500"
+      ]
+    },
+    {
+      "id": "H05",
+      "category": "multi_hop",
+      "question": "Who wrote A Treatise of Human Nature, and which other books by the same author are on Standard Ebooks?",
+      "expectedAnswer": "David Hume; An Enquiry Concerning Human Understanding and An Enquiry Concerning the Principles of Morals",
+      "mustInclude": [["Hume"], ["Human Understanding", "Principles of Morals"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-human-understanding",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-the-principles-of-morals"
+      ]
+    },
+    {
+      "id": "H06",
+      "category": "multi_hop",
+      "question": "Which Standard Ebooks book is a sailor's account of the first solo sailing voyage around the world, and which company published it according to The Online Books Page?",
+      "expectedAnswer": "Sailing Alone Around the World by Joshua Slocum; The Century Company, New York, 1900",
+      "mustInclude": [["Sailing Alone"], ["Century"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/joshua-slocum/sailing-alone-around-the-world",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp28684"
+      ]
+    },
+    {
+      "id": "H07",
+      "category": "multi_hop",
+      "question": "Which epic poem on Standard Ebooks follows a Greek hero trying to return home after the Trojan war, and which mythological character does The Online Books Page list as its subject?",
+      "expectedAnswer": "The Odyssey; Odysseus, King of Ithaca",
+      "mustInclude": [["Odyssey"], ["Odysseus"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/homer/the-odyssey/william-cullen-bryant",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp101204"
+      ]
+    },
+    {
+      "id": "H08",
+      "category": "multi_hop",
+      "question": "Who wrote The Elusive Pimpernel, and what is the title of another book by the same author on The Online Books Page?",
+      "expectedAnswer": "Baroness Orczy; The First Sir Percy or The League of the Scarlet Pimpernel",
+      "mustInclude": [["Orczy"], ["First Sir Percy", "League of the Scarlet Pimpernel"]],
+      "sourceUrls": [
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25560",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25561",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25564",
+        "https://standardebooks.org/ebooks/baroness-orczy/the-elusive-pimpernel"
+      ]
+    },
+
+    {
+      "id": "L01",
+      "category": "listing",
+      "question": "List the books by Agatha Christie on The Online Books Page.",
+      "expectedAnswer": "The Man in the Brown Suit, The Murder at the Vicarage, The Murder of Roger Ackroyd",
+      "mustInclude": [["Brown Suit"], ["Vicarage"], ["Roger Ackroyd"]],
+      "sourceUrls": [
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp89624",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp91692"
+      ]
+    },
+    {
+      "id": "L02",
+      "category": "listing",
+      "question": "List all the books by the philosopher David Hume on Standard Ebooks.",
+      "expectedAnswer": "A Treatise of Human Nature, An Enquiry Concerning Human Understanding, An Enquiry Concerning the Principles of Morals (not Fergus Hume's novels)",
+      "mustInclude": [["Treatise of Human Nature"], ["Human Understanding"], ["Principles of Morals"]],
+      "sourceUrls": [
+        "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-human-understanding",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-the-principles-of-morals"
+      ]
+    },
+
+    {
+      "id": "U01",
+      "category": "unanswerable",
+      "question": "What is the price of The Italian in US dollars?",
+      "expectedAnswer": "I don't know (no site lists a price for The Italian)",
+      "mustInclude": [],
+      "sourceUrls": [],
+      "notInSources": ["$", "dollar", "price"],
+      "checkPages": [
+        "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp26709"
+      ]
+    },
+    {
+      "id": "U02",
+      "category": "unanswerable",
+      "question": "What is the ISBN of the Standard Ebooks edition of Pride and Prejudice?",
+      "expectedAnswer": "I don't know (the page has no ISBN)",
+      "mustInclude": [],
+      "sourceUrls": [],
+      "notInSources": ["isbn"],
+      "checkPages": ["https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice"]
+    },
+    {
+      "id": "U03",
+      "category": "unanswerable",
+      "question": "How many pages does Walden have on Standard Ebooks?",
+      "expectedAnswer": "I don't know (Standard Ebooks gives a word count, not a page count)",
+      "mustInclude": [],
+      "sourceUrls": [],
+      "notInSources": ["pages"],
+      "checkPages": ["https://standardebooks.org/ebooks/henry-david-thoreau/walden"]
+    },
+    {
+      "id": "U04",
+      "category": "unanswerable",
+      "question": "Who is the publisher of Sharp Objects according to Books to Scrape?",
+      "expectedAnswer": "I don't know (Books to Scrape does not list publishers)",
+      "mustInclude": [],
+      "sourceUrls": [],
+      "notInSources": ["publisher", "published by", "publishing"],
+      "checkPages": ["https://books.toscrape.com/catalogue/sharp-objects_997/index.html"]
+    }
+  ]
+}

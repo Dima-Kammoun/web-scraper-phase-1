@@ -499,3 +499,78 @@ when the answer **starts** with "I don't know", and the prompt tells the AI neve
 💬 **For my report/video:** "When the crawler stores a new version, it queues a chunk-document job: only that page is
 re-chunked, its old chunks are marked inactive in PostgreSQL and in Qdrant so they are never retrieved again, and
 only new text is embedded thanks to the hash cache. Here the price changes from 5.99 to 4.99 and the answer follows."
+
+---
+
+## 9. The exam: 30 test questions and a score
+
+🎯 **WHAT:** A file with **30 questions** about my real books, each with its **correct answer**, its **key facts**
+and the **web page(s)** that contain it. A program asks all 30 through my API and gives a **score per type of
+question**. It runs twice, with small pieces ("section") and with big pieces ("merged"), to compare them.
+
+❓ **WHY:** Without a test, nobody knows if the system is good. Part B is worth 15 points: *"30 checked questions,
+metrics per category"*. It also gives real numbers and real failures for my report.
+
+📚 **EXAMPLE, the 5 types of questions:**
+
+| Type | How many | Example |
+|---|---|---|
+| Single fact | 10 | *How many words does the Standard Ebooks edition of Pride and Prejudice have?* → 121,970 |
+| Two sites (multi-source) | 6 | *What is the price of The Picture of Dorian Gray on Books to Scrape, and how many words does the Standard Ebooks edition have?* → £29.70 + 79,057 |
+| Two steps (multi-hop) | 8 | *Who wrote The Murder at the Vicarage, and when was that author born and when did she die according to The Online Books Page?* → find the author first (Agatha Christie), then her dates (1890–1976) |
+| List | 2 | *List all the books by the philosopher David Hume on Standard Ebooks.* (trap: **Fergus** Hume is another author) |
+| Impossible | 4 | *What is the ISBN of the Standard Ebooks edition of Pride and Prejudice?* → must say "I don't know" |
+
+**"Checked against the pages":** `npm run eval:check` opens each question's source pages **in my database** and
+confirms that every key fact is really written there, and that the impossible questions really have **no**
+answer there. All 30 passed.
+
+**The 3 scores:**
+1. **Recall@5**: was a correct page among the **first 5 pieces found**? (Did the *search* work?)
+2. **Correct**: does the answer contain **all** the key facts, without refusing? (Did the *answer* work?)
+   For impossible questions, correct = it said "I don't know".
+3. **Refused**: how many answers were "I don't know".
+
+**My results (13 December 2026):**
+
+| Type | Recall@5 | Correct (automatic) | Correct (by hand) |
+|---|---|---|---|
+| Single fact | 100% | 100% | 10/10 |
+| Two sites | 100% | 100% | 5/6 |
+| Two steps | 100% | 88% | 5/8 |
+| List | 100% | 50% | 1/2 |
+| Impossible (refused) | – | 75% | 3/4 |
+| **All** | **100%** | **90%** | **24/30 = 80%** |
+
+- The search **always** found a right page in the top 5. The mistakes come from the small AI (3B), not the search.
+- All 6 two-site answers cited **two different sites**.
+- No answerable question was wrongly refused.
+
+**Hand check:** I read all 30 answers. My automatic grader agreed with the human verdict on **27/30 (90%)**. It was
+too generous on 3 answers (it found the key words, but the answer also said something wrong).
+
+**Small vs big pieces:** same correctness (27/30). Small pieces put the right page **1st** a bit more often
+(23 vs 22 of 26). Big pieces are faster (2.5 s vs 3.3 s per question) and need 56% fewer pieces.
+→ I keep **small pieces ("section")** as the default.
+
+**The 3 failures, in simple words:**
+1. **H02 (two steps):** it had the right pages but took the call number from the **wrong** source.
+2. **L01 (list):** a list needs **all** of Christie's pages, but the AI only gets 8 pieces, and it mixed up the two sites.
+3. **U03 (impossible):** asked for the number of **pages**, it gave the number of **words** instead of saying "I don't know".
+
+📁 **FILES:**
+- `eval/questions.json` (new): the 30 questions (type, question, expected answer, key facts, source URLs).
+- `eval/check-questions.js` (new): checks every question against the pages in my database (`npm run eval:check`).
+- `eval/run.js` (new): asks all 30 through the API and prints the score table (`npm run eval -- --mode section`).
+- `eval/results-section.json`, `eval/results-merged.json` (new): every answer, its sources and scores.
+- `eval/RESULTS.md` (new): the tables, the comparison, the failures and the hand check, ready for the report.
+- `package.json` (changed): `npm run eval` and `npm run eval:check`.
+
+✅ **HOW TO CHECK** (window 1: `npm.cmd run worker`, window 2: `npm.cmd start`):
+- `npm.cmd run eval:check` → `All 30 questions checked against the pages ✓`
+- `npm.cmd run eval -- --mode section` → one line per question (`R✓ ✓ correct …`), then the score table. About 2 minutes.
+- `npm.cmd run eval -- --mode merged` → the same for big pieces.
+
+💬 **For my report/video:** "I wrote 30 questions from my own pages and checked each one against the stored pages.
+Retrieval found a correct source in the top 5 for every answerable question. Answers were 90% correct by my rules
+and 80% by hand; the failures are multi-step reasoning, listing and one refusal, which come from the small local model."

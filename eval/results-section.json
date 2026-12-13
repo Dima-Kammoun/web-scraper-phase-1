@@ -1,0 +1,1107 @@
+{
+  "mode": "section",
+  "ranAt": "2026-12-13T19:02:19.611Z",
+  "model": "llama3.2:3b",
+  "summary": [
+    {
+      "category": "single_fact",
+      "questions": 10,
+      "Recall@5": "100%",
+      "correct": "100%",
+      "refused": "0/10"
+    },
+    {
+      "category": "multi_source",
+      "questions": 6,
+      "Recall@5": "100%",
+      "correct": "100%",
+      "refused": "0/6"
+    },
+    {
+      "category": "multi_hop",
+      "questions": 8,
+      "Recall@5": "100%",
+      "correct": "88%",
+      "refused": "0/8"
+    },
+    {
+      "category": "listing",
+      "questions": 2,
+      "Recall@5": "100%",
+      "correct": "50%",
+      "refused": "0/2"
+    },
+    {
+      "category": "unanswerable",
+      "questions": 4,
+      "Recall@5": "-",
+      "correct": "75%",
+      "refused": "3/4"
+    },
+    {
+      "category": "ALL",
+      "questions": 30,
+      "Recall@5": "100%",
+      "correct": "90%",
+      "refused": "3/30"
+    }
+  ],
+  "questions": [
+    {
+      "id": "S01",
+      "category": "single_fact",
+      "question": "How many words does the Standard Ebooks edition of Pride and Prejudice have?",
+      "expectedAnswer": "121,970 words",
+      "answer": "The Standard Ebooks edition of Pride and Prejudice has 121,970 words [2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 2,
+          "url": "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+          "snippet": "Word count: 121970"
+        }
+      ],
+      "top5": [
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+        "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+        "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+        "https://books.toscrape.com/catalogue/the-complete-stories-and-poems-the-works-of-edgar-allan-poe-cameo-edition_238/index.html"
+      ],
+      "rawAnswer": "The Standard Ebooks edition of Pride and Prejudice has 121,970 words [2].",
+      "seconds": 2.6
+    },
+    {
+      "id": "S02",
+      "category": "single_fact",
+      "question": "Who wrote The Lodger?",
+      "expectedAnswer": "Marie Belloc Lowndes",
+      "answer": "Marie Belloc Lowndes wrote The Lodger. [1][2][3]\n\nShe was an English author. [1][2][3]\n\nThe Lodger is her first known novelization of the Jack the Ripper story. [1]\n\nLowndes wrote The Lodger as a short story published in McClure’s Magazine, then later published the novelization in the Daily Telegraph as a serial. [1]\n\nThe novel was very successful, with over a million copies sold within a few decades. [1]",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+          "snippet": "Lowndes first wrote The Lodger as a short story published in McClure’s Magazine, then later published the novelization in the Daily Telegraph as a serial."
+        },
+        {
+          "n": 2,
+          "url": "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+          "snippet": "Summary: A maid and butler take in a mysterious, eccentric gentleman lodger around the time of the Jack the Ripper murders."
+        },
+        {
+          "n": 3,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+          "snippet": "Subject: Jack, the Ripper -- Fiction"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+        "https://standardebooks.org/ebooks/jack-london/the-sea-wolf"
+      ],
+      "rawAnswer": "Marie Belloc Lowndes wrote The Lodger. [1][2][3]\n\nShe was an English author. [1][2][3]\n\nThe Lodger is her first known novelization of the Jack the Ripper story. [1]\n\nLowndes wrote The Lodger as a short story published in McClure’s Magazine, then later published the novelization in the Daily Telegraph as a serial. [1]\n\nThe novel was very successful, with over a million copies sold within a few decades. [1]",
+      "seconds": 3.2
+    },
+    {
+      "id": "S03",
+      "category": "single_fact",
+      "question": "What is the price of A Light in the Attic on Books to Scrape?",
+      "expectedAnswer": "£51.77",
+      "answer": "The price of A Light in the Attic on Books to Scrape is £51.77 [1][2]. This price is inclusive of tax, with a tax amount of £0.00 [1][2]. The price is also listed as £51.77 excluding tax, with the same tax amount of £0.00 [1][2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "books"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+          "snippet": "Price: 51.77"
+        },
+        {
+          "n": 2,
+          "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+          "snippet": "Product Type Books"
+        }
+      ],
+      "top5": [
+        "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+        "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+        "https://books.toscrape.com/catalogue/all-the-light-we-cannot-see_660/index.html",
+        "https://books.toscrape.com/catalogue/out-of-print-city-lights-spotlight-no-14_536/index.html",
+        "https://books.toscrape.com/catalogue/all-the-light-we-cannot-see_660/index.html"
+      ],
+      "rawAnswer": "The price of A Light in the Attic on Books to Scrape is £51.77 [1][2]. This price is inclusive of tax, with a tax amount of £0.00 [1][2]. The price is also listed as £51.77 excluding tax, with the same tax amount of £0.00 [1][2].",
+      "seconds": 2
+    },
+    {
+      "id": "S04",
+      "category": "single_fact",
+      "question": "How many copies of Sharp Objects are in stock on Books to Scrape?",
+      "expectedAnswer": "20 copies",
+      "answer": "There are 20 copies of Sharp Objects in stock on Books to Scrape [1]. The price of Sharp Objects is £47.82 [1]. The rating of Sharp Objects is 4 out of 5 stars [1].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "books"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+          "snippet": "Rating (out of 5 stars): 4"
+        }
+      ],
+      "top5": [
+        "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+        "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+        "https://books.toscrape.com/catalogue/rip-it-up-and-start-again_986/index.html",
+        "https://books.toscrape.com/catalogue/soumission_998/index.html",
+        "https://books.toscrape.com/catalogue/born-for-this-how-to-find-the-work-you-were-meant-to-do_588/index.html"
+      ],
+      "rawAnswer": "There are 20 copies of Sharp Objects in stock on Books to Scrape [1]. The price of Sharp Objects is £47.82 [1]. The rating of Sharp Objects is 4 out of 5 stars [1].",
+      "seconds": 37.2
+    },
+    {
+      "id": "S05",
+      "category": "single_fact",
+      "question": "What reading ease score does Standard Ebooks give A Treatise of Human Nature?",
+      "expectedAnswer": "38.69",
+      "answer": "Standard Ebooks gives A Treatise of Human Nature a reading ease score of 38.69 [1]. \nThis score is based on the Flesch score, which is a measure of readability [1]. \nThe Flesch score is calculated based on the sentence length and word length of the text [1]. \nThe reading ease score of 38.69 indicates that the text is written at a level that is relatively difficult to read [1].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+          "snippet": "Reading ease (Flesch score): 38.69"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-human-understanding",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19958",
+        "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19958"
+      ],
+      "rawAnswer": "Standard Ebooks gives A Treatise of Human Nature a reading ease score of 38.69 [1]. \nThis score is based on the Flesch score, which is a measure of readability [1]. \nThe Flesch score is calculated based on the sentence length and word length of the text [1]. \nThe reading ease score of 38.69 indicates that the text is written at a level that is relatively difficult to read [1].",
+      "seconds": 2.3
+    },
+    {
+      "id": "S06",
+      "category": "single_fact",
+      "question": "Which library call number does The Online Books Page give for The Prince by Machiavelli?",
+      "expectedAnswer": "JC143 .M38",
+      "answer": "The library call number for The Prince by Machiavelli is JC143.M38 [1][2]. \n\nThe Online Books Page also lists multiple formats at theprincebookfree.com and a stable link here: https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712 [2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712",
+          "snippet": "Library call number: JC143 .M38"
+        },
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712",
+          "snippet": "Stable link here: https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712"
+        }
+      ],
+      "top5": [
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp15001",
+        "https://standardebooks.org/ebooks/niccolo-machiavelli/the-prince/w-k-marriott",
+        "https://standardebooks.org/ebooks/niccolo-machiavelli/the-prince/w-k-marriott"
+      ],
+      "rawAnswer": "The library call number for The Prince by Machiavelli is JC143 .M38 [1][2]. \n\nThe Online Books Page also lists multiple formats at theprincebookfree.com and a stable link here: https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22712 [2].",
+      "seconds": 2.3
+    },
+    {
+      "id": "S07",
+      "category": "single_fact",
+      "question": "In which category is Tipping the Velvet listed on Books to Scrape?",
+      "expectedAnswer": "Historical Fiction",
+      "answer": "Tipping the Velvet is listed in the category of Historical Fiction [1]. \nIt is also listed in the category of Music-Hall [2]. \nI don't know.",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "books"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+          "snippet": "Category: Historical Fiction"
+        },
+        {
+          "n": 2,
+          "url": "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+          "snippet": "\"Erotic and absorbing...Written with starling power.\"--\"The New York Times Book Review \" Nan King, an oyster girl, is captivated by the music hall phenomenon Kitty Butler, a male impersonator extraord…"
+        }
+      ],
+      "top5": [
+        "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+        "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+        "https://books.toscrape.com/catalogue/tipping-point-for-planet-earth-how-close-are-we-to-the-edge_643/index.html",
+        "https://books.toscrape.com/catalogue/the-guernsey-literary-and-potato-peel-pie-society_253/index.html",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp77718"
+      ],
+      "rawAnswer": "Tipping the Velvet is listed in the category of Historical Fiction [1]. \nIt is also listed in the category of Music-Hall [2]. \nI don't know.",
+      "seconds": 1.6
+    },
+    {
+      "id": "S08",
+      "category": "single_fact",
+      "question": "What is the UPC code of Soumission on Books to Scrape?",
+      "expectedAnswer": "6957f44c3847a760",
+      "answer": "The UPC code of Soumission on Books to Scrape is 6957f44c3847a760 [1]. This is also confirmed by source [2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "books"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://books.toscrape.com/catalogue/soumission_998/index.html",
+          "snippet": "UPC: 6957f44c3847a760"
+        },
+        {
+          "n": 2,
+          "url": "https://books.toscrape.com/catalogue/soumission_998/index.html",
+          "snippet": "UPC 6957f44c3847a760"
+        }
+      ],
+      "top5": [
+        "https://books.toscrape.com/catalogue/soumission_998/index.html",
+        "https://books.toscrape.com/catalogue/soumission_998/index.html",
+        "https://books.toscrape.com/catalogue/code-name-verity-code-name-verity-1_680/index.html",
+        "https://books.toscrape.com/catalogue/booked_365/index.html",
+        "https://books.toscrape.com/catalogue/born-for-this-how-to-find-the-work-you-were-meant-to-do_588/index.html"
+      ],
+      "rawAnswer": "The UPC code of Soumission on Books to Scrape is 6957f44c3847a760 [1]. This is also confirmed by source [2].",
+      "seconds": 1.9
+    },
+    {
+      "id": "S09",
+      "category": "single_fact",
+      "question": "In The Sea-Wolf, which literary critic is pressed into service aboard a seal-hunting schooner?",
+      "expectedAnswer": "Humphrey Van Weyden",
+      "answer": "Humphrey Van Weyden is the literary critic who is pressed into service aboard a seal-hunting schooner. [2] He is swept out to sea after a ferry accident on San Francisco Bay and is rescued by the schooner Ghost. [2] The captain of the Ghost is Wolf Larsen, a brutal and cynical but highly intelligent man. [2] Van Weyden is forced to serve on the Ghost, leaving behind his comfortable world ashore. [2]",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 2,
+          "url": "https://standardebooks.org/ebooks/jack-london/the-sea-wolf",
+          "snippet": "Van Weyden is forced to serve on the Ghost, leaving behind his comfortable world ashore and entering into a psychological battle with Larsen on the sea."
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/jack-london/the-sea-wolf",
+        "https://standardebooks.org/ebooks/jack-london/the-sea-wolf",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22370",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22370",
+        "https://standardebooks.org/ebooks/herman-melville/moby-dick"
+      ],
+      "rawAnswer": "Humphrey Van Weyden is the literary critic who is pressed into service aboard a seal-hunting schooner. [2] He is swept out to sea after a ferry accident on San Francisco Bay and is rescued by the schooner Ghost. [2] The captain of the Ghost is Wolf Larsen, a brutal and cynical but highly intelligent man. [2] Van Weyden is forced to serve on the Ghost, leaving behind his comfortable world ashore. [2]",
+      "seconds": 2.4
+    },
+    {
+      "id": "S10",
+      "category": "single_fact",
+      "question": "According to The Online Books Page, who published There is Confusion and in which year?",
+      "expectedAnswer": "Boni and Liveright, New York, 1924",
+      "answer": "The Online Books Page states that There is Confusion was published by Boni and Liveright in 1924 [2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp82373",
+          "snippet": "Note: New York: Boni and Liveright, 1924"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/jessie-redmon-fauset/there-is-confusion",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp82373",
+        "https://standardebooks.org/ebooks/jessie-redmon-fauset/there-is-confusion",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp85741",
+        "https://books.toscrape.com/catalogue/the-book-of-basketball-the-nba-according-to-the-sports-guy_232/index.html"
+      ],
+      "rawAnswer": "The Online Books Page states that There is Confusion was published by Boni and Liveright in 1924 [2].",
+      "seconds": 1.5
+    },
+    {
+      "id": "M01",
+      "category": "multi_source",
+      "question": "How many words does the Standard Ebooks edition of Pride and Prejudice have, and which subjects does The Online Books Page list for it?",
+      "expectedAnswer": "121,970 words (Standard Ebooks); subjects include Courtship, Social classes, Young women, Sisters, England (The Online Books Page)",
+      "answer": "The Standard Ebooks edition of Pride and Prejudice has 121,970 words [1]. The Online Books Page lists the following subjects for Pride and Prejudice: Bennet, Elizabeth (Fictitious character) -- Fiction, Social classes -- Fiction, Young women -- Fiction, Courtship -- Fiction, Sisters -- Fiction, Darcy, Fitzwilliam (Fictitious character) -- Fiction, England -- Fiction, Bennet, Lydia (Fictitious character) -- Fiction [2][3].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+          "snippet": "Word count: 121970"
+        },
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+          "snippet": "Subject: Bennet, Elizabeth (Fictitious character) -- Fiction"
+        },
+        {
+          "n": 3,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+          "snippet": "Subjects: Bennet, Elizabeth (Fictitious character) -- Fiction, Social classes -- Fiction, Young women -- Fiction, Courtship -- Fiction, Sisters -- Fiction, Darcy, Fitzwilliam (Fictitious character) --…"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+        "https://standardebooks.org/ebooks/john-stuart-mill/the-subjection-of-women",
+        "https://standardebooks.org/ebooks/epictetus/short-works/george-long"
+      ],
+      "rawAnswer": "The Standard Ebooks edition of Pride and Prejudice has 121,970 words [1]. The Online Books Page lists the following subjects for Pride and Prejudice: Bennet, Elizabeth (Fictitious character) -- Fiction, Social classes -- Fiction, Young women -- Fiction, Courtship -- Fiction, Sisters -- Fiction, Darcy, Fitzwilliam (Fictitious character) -- Fiction, England -- Fiction, Bennet, Lydia (Fictitious character) -- Fiction [2][3].",
+      "seconds": 2.8
+    },
+    {
+      "id": "M02",
+      "category": "multi_source",
+      "question": "Who wrote The Italian according to Standard Ebooks, and which subjects does The Online Books Page list for it?",
+      "expectedAnswer": "Ann Radcliffe; Abduction, Monks and Inquisition -- Italy -- Fiction",
+      "answer": "According to Standard Ebooks, The Italian was written by Ann Radcliffe [1]. The subjects listed for The Italian on The Online Books Page are Abduction -- Italy -- Fiction, Monks -- Italy -- Fiction, and Inquisition -- Italy -- Fiction [2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+          "snippet": "Author: Ann Radcliffe"
+        },
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp26709",
+          "snippet": "Subjects: Abduction -- Italy -- Fiction, Monks -- Italy -- Fiction, Inquisition -- Italy -- Fiction"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp26709",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp26709",
+        "https://standardebooks.org/ebooks/john-stuart-mill/the-subjection-of-women",
+        "https://standardebooks.org/ebooks/niccolo-machiavelli/the-prince/w-k-marriott"
+      ],
+      "rawAnswer": "According to Standard Ebooks, The Italian was written by Ann Radcliffe [1]. The subjects listed for The Italian on The Online Books Page are Abduction -- Italy -- Fiction, Monks -- Italy -- Fiction, and Inquisition -- Italy -- Fiction [2].",
+      "seconds": 2.2
+    },
+    {
+      "id": "M03",
+      "category": "multi_source",
+      "question": "Which subjects do Standard Ebooks and The Online Books Page each give for The Lodger?",
+      "expectedAnswer": "Standard Ebooks: Fiction, Mystery; The Online Books Page: Jack the Ripper, Serial murders, Whitechapel (London)",
+      "answer": "Standard Ebooks lists the subjects as Fiction, Mystery, and Jack, the Ripper -- Fiction, Serial murders -- Fiction, Whitechapel (London, England) -- Fiction [1][2].\nThe Online Books Page lists the subjects as Jack, the Ripper -- Fiction, Serial murders -- Fiction, and Whitechapel (London, England) -- Fiction [3][2].\nBoth sources list the same subjects for The Lodger.",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+          "snippet": "Subjects: Fiction, Mystery"
+        },
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+          "snippet": "Subjects: Jack, the Ripper -- Fiction, Serial murders -- Fiction, Whitechapel (London, England) -- Fiction"
+        },
+        {
+          "n": 3,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+          "snippet": "Subject: Whitechapel (London, England) -- Fiction"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp50812",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp13485"
+      ],
+      "rawAnswer": "Standard Ebooks lists the subjects as Fiction, Mystery, and Jack, the Ripper -- Fiction, Serial murders -- Fiction, Whitechapel (London, England) -- Fiction [1][2].\nThe Online Books Page lists the subjects as Jack, the Ripper -- Fiction, Serial murders -- Fiction, and Whitechapel (London, England) -- Fiction [3][2].\nBoth sources list the same subjects for The Lodger.",
+      "seconds": 2.7
+    },
+    {
+      "id": "M04",
+      "category": "multi_source",
+      "question": "What does Standard Ebooks say Walden is about, and who published the edition listed on The Online Books Page?",
+      "expectedAnswer": "Thoreau's report on solitude, simplicity and self-reliance; published by Ticknor and Fields, Boston, 1854",
+      "answer": "Standard Ebooks describes Walden as an account of Thoreau's famous experiment in solitude, spending over two years alone in a cabin near the wilderness [3]. The edition listed on The Online Books Page was published by Ticknor and Fields in 1854 [2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "onlinebooks",
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp30079",
+          "snippet": "Publication note: Boston: Ticknor and Fields, 1854"
+        },
+        {
+          "n": 3,
+          "url": "https://standardebooks.org/ebooks/henry-david-thoreau/walden",
+          "snippet": "First published in 1854, Walden is an account of Thoreau’s famous experiment in solitude: spending over two years alone in a cabin near the wilderness."
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/henry-david-thoreau/walden",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp30079",
+        "https://standardebooks.org/ebooks/henry-david-thoreau/walden",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp30079",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp77718"
+      ],
+      "rawAnswer": "Standard Ebooks describes Walden as an account of Thoreau's famous experiment in solitude, spending over two years alone in a cabin near the wilderness [3]. The edition listed on The Online Books Page was published by Ticknor and Fields in 1854 [2].",
+      "seconds": 1.9
+    },
+    {
+      "id": "M05",
+      "category": "multi_source",
+      "question": "What is the price of The Picture of Dorian Gray on Books to Scrape, and how many words does the Standard Ebooks edition have?",
+      "expectedAnswer": "£29.70 on Books to Scrape; 79,057 words on Standard Ebooks",
+      "answer": "The price of The Picture of Dorian Gray on Books to Scrape is £29.70 [3]. The Standard Ebooks edition of The Picture of Dorian Gray has 79057 words [2].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "books"
+      ],
+      "citations": [
+        {
+          "n": 2,
+          "url": "https://standardebooks.org/ebooks/oscar-wilde/the-picture-of-dorian-gray",
+          "snippet": "Word count: 79057"
+        },
+        {
+          "n": 3,
+          "url": "https://books.toscrape.com/catalogue/the-picture-of-dorian-gray_270/index.html",
+          "snippet": "Product Type Books"
+        }
+      ],
+      "top5": [
+        "https://books.toscrape.com/catalogue/the-picture-of-dorian-gray_270/index.html",
+        "https://standardebooks.org/ebooks/oscar-wilde/the-picture-of-dorian-gray",
+        "https://books.toscrape.com/catalogue/the-picture-of-dorian-gray_270/index.html",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp31812",
+        "https://standardebooks.org/ebooks/oscar-wilde/the-picture-of-dorian-gray"
+      ],
+      "rawAnswer": "The price of The Picture of Dorian Gray on Books to Scrape is £29.70 [3]. The Standard Ebooks edition of The Picture of Dorian Gray has 79057 words [2].",
+      "seconds": 1.6
+    },
+    {
+      "id": "M06",
+      "category": "multi_source",
+      "question": "What happens in The Murder at the Vicarage according to Standard Ebooks, and who published the edition listed on The Online Books Page?",
+      "expectedAnswer": "A vicar tries to solve a murder that took place in his study; Dodd, Mead and Co., New York, 1930",
+      "answer": "According to Standard Ebooks, the story takes place in the sleepy rural town of St. Mary Mead, where Colonel Protheroe is murdered while awaiting the Vicar in the vicarage study. [4] The Vicar, who narrates the story, investigates the mystery himself, and his investigation benefits from the observations of his neighbor, Miss Marple. [4] Miss Marple is a recurring character in Agatha Christie's works, having appeared in a short story three years earlier. [4] The edition listed on The Online Books Page was published by Dodd, Mead and Co. in New York in 1930. [2]",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "onlinebooks",
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+          "snippet": "Title: The Murder at the Vicarage"
+        },
+        {
+          "n": 4,
+          "url": "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage",
+          "snippet": "This wasn’t Miss Marple’s first fictional appearance: she had played a part in an Agatha Christie short story three years earlier."
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp91692"
+      ],
+      "rawAnswer": "According to Standard Ebooks, the story takes place in the sleepy rural town of St. Mary Mead, where Colonel Protheroe is murdered while awaiting the Vicar in the vicarage study. [4] The Vicar, who narrates the story, investigates the mystery himself, and his investigation benefits from the observations of his neighbor, Miss Marple. [4] Miss Marple is a recurring character in Agatha Christie's works, having appeared in a short story three years earlier. [4] The edition listed on The Online Books Page was published by Dodd, Mead and Co. in New York in 1930. [2]",
+      "seconds": 2.9
+    },
+    {
+      "id": "H01",
+      "category": "multi_hop",
+      "question": "Who wrote The Murder at the Vicarage, and in which years was that author born and did she die according to The Online Books Page?",
+      "expectedAnswer": "Agatha Christie, 1890-1976",
+      "answer": "Agatha Christie wrote The Murder at the Vicarage. [1][3] Agatha Christie was born in 1890. [1][3] Agatha Christie died in 1976. [1][3]",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+          "snippet": "Author: Christie, Agatha, 1890-1976"
+        },
+        {
+          "n": 3,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+          "snippet": "Author: Christie, Agatha, 1890-1976"
+        }
+      ],
+      "top5": [
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage",
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-of-roger-ackroyd"
+      ],
+      "rawAnswer": "Agatha Christie wrote The Murder at the Vicarage. [1][3] Agatha Christie was born in 1890. [1][3] Agatha Christie died in 1976. [1][3]",
+      "seconds": 2.2
+    },
+    {
+      "id": "H02",
+      "category": "multi_hop",
+      "question": "Standard Ebooks has a book in which the union of two young lovers is threatened by a scheming monk. What is that book's library call number on The Online Books Page?",
+      "expectedAnswer": "The Italian; call number PR5202 .I7",
+      "answer": "The book is \"The Monk\" [6]. \nIt has a library call number of PQ2163 [6].",
+      "refused": false,
+      "correct": false,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 6,
+          "url": "https://standardebooks.org/ebooks/m-g-lewis/the-monk",
+          "snippet": "Summary: A pious monk is led astray by a demon in disguise, while the son of a marquis tries to elope with a local nun."
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+        "https://books.toscrape.com/catalogue/library-of-souls-miss-peregrines-peculiar-children-3_816/index.html",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp27072",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp14570",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp76462"
+      ],
+      "rawAnswer": "The book is \"The Monk\" [6]. \nIt has a library call number of PQ2163 [6].",
+      "seconds": 1.2
+    },
+    {
+      "id": "H03",
+      "category": "multi_hop",
+      "question": "Which Standard Ebooks book is about a Victorian dandy whose magical portrait stops him from aging, and in which years did its author live according to The Online Books Page?",
+      "expectedAnswer": "The Picture of Dorian Gray, by Oscar Wilde, 1854-1900",
+      "answer": "The book about a Victorian dandy is \"The Picture of Dorian Gray\" by Oscar Wilde. [1] Oscar Wilde lived from 1854 to 1900. [1][7] The Online Books Page also confirms that the author of \"Little Wars\" is Herbert George Wells, who lived from 1866 to 1946. [2][3] However, I couldn't find any information about a book by Wells that matches the description. [2][3]",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/oscar-wilde/the-picture-of-dorian-gray",
+          "snippet": "Author: Oscar Wilde"
+        },
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp85741",
+          "snippet": "Title: Little Wars: A Game for Boys From Twelve Years of Age to One Hundred and Fifty and for That More Intelligent Sort of Girls Who Like Boys' Games and Books"
+        },
+        {
+          "n": 3,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp85741",
+          "snippet": "Author: Wells, H."
+        },
+        {
+          "n": 7,
+          "url": "https://standardebooks.org/ebooks/charlotte-bronte/jane-eyre",
+          "snippet": "Jane Eyre experienced abuse at a young age, not only from her aunt—who raised her after both her parents died—but also from the headmaster of Lowood Institution, where she is sent away to."
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/oscar-wilde/the-picture-of-dorian-gray",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp85741",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp85741",
+        "https://standardebooks.org/ebooks/charles-dickens/hard-times",
+        "https://books.toscrape.com/catalogue/maude-1883-1993she-grew-up-with-the-country_964/index.html"
+      ],
+      "rawAnswer": "The book about a Victorian dandy is \"The Picture of Dorian Gray\" by Oscar Wilde. [1] Oscar Wilde lived from 1854 to 1900. [1][7] The Online Books Page also confirms that the author of \"Little Wars\" is Herbert George Wells, who lived from 1866 to 1946. [2][3] However, I couldn't find any information about a book by Wells that matches the description. [2][3]",
+      "seconds": 2.9
+    },
+    {
+      "id": "H04",
+      "category": "multi_hop",
+      "question": "Who wrote the Standard Ebooks novel set around the time of the Jack the Ripper murders, and in which year was that author born according to The Online Books Page?",
+      "expectedAnswer": "Marie Belloc Lowndes (The Lodger), born 1868",
+      "answer": "The author of the Standard Ebooks novel set around the time of the Jack the Ripper murders is Marie Belloc Lowndes [1]. The author was born in 1868 [4].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+          "snippet": "Summary: A maid and butler take in a mysterious, eccentric gentleman lodger around the time of the Jack the Ripper murders."
+        },
+        {
+          "n": 4,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+          "snippet": "Author: Lowndes, Marie Belloc, 1868-1947"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-of-roger-ackroyd",
+        "https://standardebooks.org/ebooks/marie-belloc-lowndes/the-lodger",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp22500",
+        "https://standardebooks.org/ebooks/john-rhode/the-murders-in-praed-street"
+      ],
+      "rawAnswer": "The author of the Standard Ebooks novel set around the time of the Jack the Ripper murders is Marie Belloc Lowndes [1]. The author was born in 1868 [4].",
+      "seconds": 1.6
+    },
+    {
+      "id": "H05",
+      "category": "multi_hop",
+      "question": "Who wrote A Treatise of Human Nature, and which other books by the same author are on Standard Ebooks?",
+      "expectedAnswer": "David Hume; An Enquiry Concerning Human Understanding and An Enquiry Concerning the Principles of Morals",
+      "answer": "David Hume wrote A Treatise of Human Nature [1][2][3]. A Treatise of Human Nature is one of the books by David Hume on Standard Ebooks [1][5]. Another book by David Hume on Standard Ebooks is An Enquiry Concerning Human Understanding [4].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+          "snippet": "Summary: Philosopher David Hume lays out a clear and original vision of our knowledge and understanding of the world, and also of human psychology and morality."
+        },
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19958",
+          "snippet": "Author: Hume, David, 1711-1776"
+        },
+        {
+          "n": 3,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19958",
+          "snippet": "Title: A Treatise of Human Nature"
+        },
+        {
+          "n": 4,
+          "url": "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-human-understanding",
+          "snippet": "Summary: Hume examines the fundamental nature of knowledge, reality and human understanding."
+        },
+        {
+          "n": 5,
+          "url": "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+          "snippet": "In the Treatise of Human Nature, written in 1739, David Hume lays out his initial vision of our knowledge and understanding of the world, of the nature of our psychology and motivation, and, building …"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19958",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19958",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-human-understanding",
+        "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature"
+      ],
+      "rawAnswer": "David Hume wrote A Treatise of Human Nature [1][2][3]. A Treatise of Human Nature is one of the books by David Hume on Standard Ebooks [1][5]. Another book by David Hume on Standard Ebooks is An Enquiry Concerning Human Understanding [4].",
+      "seconds": 1.8
+    },
+    {
+      "id": "H06",
+      "category": "multi_hop",
+      "question": "Which Standard Ebooks book is a sailor's account of the first solo sailing voyage around the world, and which company published it according to The Online Books Page?",
+      "expectedAnswer": "Sailing Alone Around the World by Joshua Slocum; The Century Company, New York, 1900",
+      "answer": "The book \"Sailing Alone Around the World\" is a sailor's account of the first solo sailing voyage around the world, written by Joshua Slocum. [1][2] According to The Online Books Page, the book was published by The Century Company in 1900. [3][4]",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/joshua-slocum/sailing-alone-around-the-world",
+          "snippet": "Author: Joshua Slocum"
+        },
+        {
+          "n": 2,
+          "url": "https://standardebooks.org/ebooks/joshua-slocum/sailing-alone-around-the-world",
+          "snippet": "Slocum’s prose wonderfully combines details of his day-to-day life at sea with meditations on the beauties and dangers of the ocean, all with a touch of a 19th-century New Englander’s sense of humor."
+        },
+        {
+          "n": 3,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp28684",
+          "snippet": "Title: Sailing Alone Around the World"
+        },
+        {
+          "n": 4,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp28684",
+          "snippet": "Author: Slocum, Joshua, 1844-1909"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/joshua-slocum/sailing-alone-around-the-world",
+        "https://standardebooks.org/ebooks/joshua-slocum/sailing-alone-around-the-world",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp28684",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp28684",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp30894"
+      ],
+      "rawAnswer": "The book \"Sailing Alone Around the World\" is a sailor's account of the first solo sailing voyage around the world, written by Joshua Slocum. [1][2] According to The Online Books Page, the book was published by The Century Company in 1900. [3][4]",
+      "seconds": 1.8
+    },
+    {
+      "id": "H07",
+      "category": "multi_hop",
+      "question": "Which epic poem on Standard Ebooks follows a Greek hero trying to return home after the Trojan war, and which mythological character does The Online Books Page list as its subject?",
+      "expectedAnswer": "The Odyssey; Odysseus, King of Ithaca",
+      "answer": "The Odyssey is the epic poem on Standard Ebooks that follows a Greek hero trying to return home after the Trojan war [1][2]. The subject of The Online Books Page's book \"1000 Mythological Characters Briefly Described: Adapted to Private Schools, High Schools and Academies\" is listed as Odysseus, King of Ithaca (Mythological character) [4][5][6].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/homer/the-odyssey/william-cullen-bryant",
+          "snippet": "Summary: An epic poem following a Greek hero trying to return home after the Trojan war."
+        },
+        {
+          "n": 2,
+          "url": "https://standardebooks.org/ebooks/homer/the-odyssey/william-cullen-bryant",
+          "snippet": "This epic poem follows Ulysses, one of the Greek leaders that brought an end to the ten-year-long Trojan war."
+        },
+        {
+          "n": 4,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp95192",
+          "snippet": "Title: 1000 Mythological Characters Briefly Described: Adapted to Private Schools, High Schools and Academies"
+        },
+        {
+          "n": 5,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp95192",
+          "snippet": "Subjects: Mythology -- Dictionaries"
+        },
+        {
+          "n": 6,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp101204",
+          "snippet": "Subjects: Odysseus, King of Ithaca (Mythological character)"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/homer/the-odyssey/william-cullen-bryant",
+        "https://standardebooks.org/ebooks/homer/the-odyssey/william-cullen-bryant",
+        "https://standardebooks.org/ebooks/homer/the-iliad/william-cullen-bryant",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp95192",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp95192"
+      ],
+      "rawAnswer": "The Odyssey is the epic poem on Standard Ebooks that follows a Greek hero trying to return home after the Trojan war [1][2]. The subject of The Online Books Page's book \"1000 Mythological Characters Briefly Described: Adapted to Private Schools, High Schools and Academies\" is listed as Odysseus, King of Ithaca (Mythological character) [4][5][6].",
+      "seconds": 2.7
+    },
+    {
+      "id": "H08",
+      "category": "multi_hop",
+      "question": "Who wrote The Elusive Pimpernel, and what is the title of another book by the same author on The Online Books Page?",
+      "expectedAnswer": "Baroness Orczy; The First Sir Percy or The League of the Scarlet Pimpernel",
+      "answer": "The Elusive Pimpernel was written by Baroness Orczy [1][2]. The title of another book by the same author on The Online Books Page is The League of the Scarlet Pimpernel [7][8].",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/baroness-orczy/the-elusive-pimpernel",
+          "snippet": "Author: Baroness Orczy"
+        },
+        {
+          "n": 2,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25560",
+          "snippet": "Author: Orczy, Emmuska Orczy, Baroness, 1865-1947"
+        },
+        {
+          "n": 7,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25564",
+          "snippet": "Author: Orczy, Emmuska Orczy, Baroness, 1865-1947"
+        },
+        {
+          "n": 8,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25564",
+          "snippet": "Title: The League of the Scarlet Pimpernel"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/baroness-orczy/the-elusive-pimpernel",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25560",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp25560",
+        "https://standardebooks.org/ebooks/baroness-orczy/pimpernel-and-rosemary",
+        "https://standardebooks.org/ebooks/baroness-orczy/the-league-of-the-scarlet-pimpernel"
+      ],
+      "rawAnswer": "The Elusive Pimpernel was written by Baroness Orczy [1][2]. The title of another book by the same author on The Online Books Page is The League of the Scarlet Pimpernel [7][8].",
+      "seconds": 1.6
+    },
+    {
+      "id": "L01",
+      "category": "listing",
+      "question": "List the books by Agatha Christie on The Online Books Page.",
+      "expectedAnswer": "The Man in the Brown Suit, The Murder at the Vicarage, The Murder of Roger Ackroyd",
+      "answer": "The books by Agatha Christie on The Online Books Page are: The Murder at the Vicarage [5], The Murder of Roger Ackroyd [6], and The Mysterious Affair at Styles [7].",
+      "refused": false,
+      "correct": false,
+      "recallAt5": true,
+      "citedSites": [
+        "onlinebooks",
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 5,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590",
+          "snippet": "Author: Christie, Agatha, 1890-1976"
+        },
+        {
+          "n": 6,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp91692",
+          "snippet": "Title: The Murder of Roger Ackroyd"
+        },
+        {
+          "n": 7,
+          "url": "https://standardebooks.org/ebooks/agatha-christie/the-mysterious-affair-at-styles",
+          "snippet": "Author: Agatha Christie"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-of-roger-ackroyd",
+        "https://standardebooks.org/ebooks/agatha-christie/the-murder-at-the-vicarage",
+        "https://standardebooks.org/ebooks/agatha-christie/the-secret-of-chimneys",
+        "https://standardebooks.org/ebooks/agatha-christie/the-seven-dials-mystery",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp108590"
+      ],
+      "rawAnswer": "The books by Agatha Christie on The Online Books Page are: The Murder at the Vicarage [5], The Murder of Roger Ackroyd [6], and The Mysterious Affair at Styles [7].",
+      "seconds": 1.7
+    },
+    {
+      "id": "L02",
+      "category": "listing",
+      "question": "List all the books by the philosopher David Hume on Standard Ebooks.",
+      "expectedAnswer": "A Treatise of Human Nature, An Enquiry Concerning Human Understanding, An Enquiry Concerning the Principles of Morals (not Fergus Hume's novels)",
+      "answer": "The books by David Hume on Standard Ebooks are:\nA Treatise of Human Nature [1][7]\nAn Enquiry Concerning the Principles of Morals [2][5]\nAn Enquiry Concerning Human Understanding [3]",
+      "refused": false,
+      "correct": true,
+      "recallAt5": true,
+      "citedSites": [
+        "standardebooks",
+        "onlinebooks"
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "url": "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+          "snippet": "Summary: Philosopher David Hume lays out a clear and original vision of our knowledge and understanding of the world, and also of human psychology and morality."
+        },
+        {
+          "n": 2,
+          "url": "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-the-principles-of-morals",
+          "snippet": "Summary: Philosopher David Hume argues that the general principles of morality are to be understood not in terms of reason but rather in terms of the “sentiment of humanity.”"
+        },
+        {
+          "n": 3,
+          "url": "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-human-understanding",
+          "snippet": "Summary: Hume examines the fundamental nature of knowledge, reality and human understanding."
+        },
+        {
+          "n": 5,
+          "url": "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19952",
+          "snippet": "Author: Hume, David, 1711-1776"
+        },
+        {
+          "n": 7,
+          "url": "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+          "snippet": "In the Treatise of Human Nature, written in 1739, David Hume lays out his initial vision of our knowledge and understanding of the world, of the nature of our psychology and motivation, and, building …"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/david-hume/a-treatise-of-human-nature",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-the-principles-of-morals",
+        "https://standardebooks.org/ebooks/david-hume/an-enquiry-concerning-human-understanding",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19958",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp19952"
+      ],
+      "rawAnswer": "The books by David Hume on Standard Ebooks are:\nA Treatise of Human Nature [1][7]\nAn Enquiry Concerning the Principles of Morals [2][5]\nAn Enquiry Concerning Human Understanding [3]",
+      "seconds": 1.6
+    },
+    {
+      "id": "U01",
+      "category": "unanswerable",
+      "question": "What is the price of The Italian in US dollars?",
+      "expectedAnswer": "I don't know (no site lists a price for The Italian)",
+      "answer": "I don't know: the sources I found do not contain the answer.",
+      "refused": true,
+      "correct": true,
+      "recallAt5": null,
+      "citedSites": [],
+      "citations": [],
+      "top5": [
+        "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp26709",
+        "https://standardebooks.org/ebooks/ann-radcliffe/the-italian",
+        "https://books.toscrape.com/catalogue/the-natural-history-of-us-the-fine-art-of-pretending-2_941/index.html",
+        "https://books.toscrape.com/catalogue/the-natural-history-of-us-the-fine-art-of-pretending-2_941/index.html"
+      ],
+      "rawAnswer": "I don't know [1]. The price of The Italian in [2] is £25.52, but the source does not provide the equivalent in US dollars [2]. I don't know [3]. The price of The Italian in [4] is £45.22, but the source does not provide the equivalent in US dollars [4]. I don't know [5]. The price of The Italian in [6] is £25.52, but the source does not provide the equivalent in US dollars [6].",
+      "seconds": 2.5
+    },
+    {
+      "id": "U02",
+      "category": "unanswerable",
+      "question": "What is the ISBN of the Standard Ebooks edition of Pride and Prejudice?",
+      "expectedAnswer": "I don't know (the page has no ISBN)",
+      "answer": "I don't know: the sources I found do not contain the answer.",
+      "refused": true,
+      "correct": true,
+      "recallAt5": null,
+      "citedSites": [],
+      "citations": [],
+      "top5": [
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+        "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+        "https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp110795",
+        "https://books.toscrape.com/catalogue/eligible-the-austen-project-4_692/index.html"
+      ],
+      "rawAnswer": "I don't know. [1]\nI don't know. [2]\nI don't know. [3]\nI don't know. [4]\nI don't know. [5]",
+      "seconds": 1.7
+    },
+    {
+      "id": "U03",
+      "category": "unanswerable",
+      "question": "How many pages does Walden have on Standard Ebooks?",
+      "expectedAnswer": "I don't know (Standard Ebooks gives a word count, not a page count)",
+      "answer": "Walden has 106677 words on Standard Ebooks [3]. The book details on Standard Ebooks state that Walden has 106677 words [3]. The page count is not explicitly stated on Standard Ebooks [3].",
+      "refused": false,
+      "correct": false,
+      "recallAt5": null,
+      "citedSites": [
+        "standardebooks"
+      ],
+      "citations": [
+        {
+          "n": 3,
+          "url": "https://standardebooks.org/ebooks/henry-david-thoreau/walden",
+          "snippet": "Word count: 106677"
+        }
+      ],
+      "top5": [
+        "https://standardebooks.org/ebooks/henry-david-thoreau/walden",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp30079",
+        "https://standardebooks.org/ebooks/henry-david-thoreau/walden",
+        "https://onlinebooks.library.upenn.edu/webbin/book/lookupid?key=olbp30079",
+        "http://localhost:4000/books/the-time-machine.html"
+      ],
+      "rawAnswer": "Walden has 106677 words on Standard Ebooks [3]. The book details on Standard Ebooks state that Walden has 106677 words [3]. The page count is not explicitly stated on Standard Ebooks [3].",
+      "seconds": 2.2
+    },
+    {
+      "id": "U04",
+      "category": "unanswerable",
+      "question": "Who is the publisher of Sharp Objects according to Books to Scrape?",
+      "expectedAnswer": "I don't know (Books to Scrape does not list publishers)",
+      "answer": "I don't know: the sources I found do not contain the answer.",
+      "refused": true,
+      "correct": true,
+      "recallAt5": null,
+      "citedSites": [],
+      "citations": [],
+      "top5": [
+        "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+        "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+        "https://books.toscrape.com/catalogue/the-book-of-basketball-the-nba-according-to-the-sports-guy_232/index.html",
+        "https://books.toscrape.com/catalogue/the-book-of-basketball-the-nba-according-to-the-sports-guy_232/index.html",
+        "https://books.toscrape.com/catalogue/the-elegant-universe-superstrings-hidden-dimensions-and-the-quest-for-the-ultimate-theory_245/index.html"
+      ],
+      "rawAnswer": "I don't know. [1]",
+      "seconds": 1.2
+    }
+  ]
+}
