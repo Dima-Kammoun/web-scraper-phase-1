@@ -10,6 +10,7 @@ const { launchCrawl, runningCrawlId, launchRetry, isRetrying } = require('./craw
 const { SITES, DEFAULT_SITES } = require('./sites');
 const openapi = require('./openapi');
 const { hybridSearch } = require('./hybridSearch');
+const { ask } = require('./ask');
 
 const viewer = requireRole('viewer'); // viewers AND admins may pass
 const admin = requireRole('admin'); // only admins may pass
@@ -329,6 +330,19 @@ function createApp() {
     const limit = intParam(req.query.limit, 'limit', { min: 1, max: 50, fallback: 10 });
     const items = await hybridSearch(q, { site, mode, limit });
     res.json({ q, site, mode, items });
+  });
+
+  // Phase 2: answer a question from our pages only, with numbered citations (see src/ask.js).
+  // The AI runs on the worker ("npm run worker" must be running); this request waits for it.
+  app.post('/ask', viewer, async (req, res) => {
+    const question = String((req.body && req.body.question) || '').trim();
+    if (!question) throw httpError(400, 'question is required, for example {"question": "Who wrote The Italian?"}');
+    if (question.length > 500) throw httpError(400, 'question is too long (max 500 letters)');
+    const site = siteParam(req.body.site);
+    const mode = req.body.mode || 'section';
+    if (!['section', 'merged'].includes(mode)) throw httpError(400, 'mode must be "section" or "merged"');
+    const result = await ask(question, { site, mode });
+    res.json(result);
   });
 
   // ----- failed URLs -----

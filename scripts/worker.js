@@ -16,6 +16,7 @@ const CONCURRENCY = { 'embed-chunk': 2 };
 const SPEED = {
   'embed-chunk': { burstWhenReadyExceeds: 1 },
   'embed-query': { pollingIntervalSeconds: 0.5 }, // a user is waiting for this one
+  'answer-question': { pollingIntervalSeconds: 0.5 }, // a user is waiting for this one too
 };
 
 // With thousands of small jobs, print one line every 100 jobs (failures are always printed).

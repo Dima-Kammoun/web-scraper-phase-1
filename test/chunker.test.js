@@ -31,17 +31,36 @@ test('a heading starts a new piece, and sub-headings keep their parent in the pa
       { type: 'heading', level: 1, text: 'Emma' },
       { type: 'heading', level: 2, text: 'Description' },
       { type: 'paragraph', text: 'Emma Woodhouse is handsome, clever and rich.' },
-      { type: 'heading', level: 2, text: 'Read free' },
-      { type: 'heading', level: 3, text: 'Download' },
-      { type: 'list', ordered: false, items: ['epub', 'azw3'] },
+      { type: 'heading', level: 2, text: 'Characters' },
+      { type: 'heading', level: 3, text: 'Main' },
+      { type: 'list', ordered: false, items: ['Emma', 'Mr Knightley'] },
     ],
   };
   const chunks = chunkDocument(doc, 'section');
   assert.deepStrictEqual(
     chunks.map((c) => c.headingPath),
-    ['Emma > Description', 'Emma > Read free > Download']
+    ['Emma > Description', 'Emma > Characters > Main']
   );
-  assert.match(chunks[1].text, /- epub\n- azw3/);
+  assert.match(chunks[1].text, /- Emma\n- Mr Knightley/);
+});
+
+test('website furniture sections (Read free, Improve this ebook...) are not kept', () => {
+  const doc = {
+    title: 'Emma',
+    fields: {},
+    blocks: [
+      { type: 'heading', level: 2, text: 'Description' },
+      { type: 'paragraph', text: 'Emma Woodhouse is handsome, clever and rich.' },
+      { type: 'heading', level: 2, text: 'Read free' },
+      { type: 'heading', level: 3, text: 'Download for ereaders' },
+      { type: 'list', ordered: false, items: ['epub', 'azw3'] },
+      { type: 'heading', level: 2, text: 'Improve this ebook' },
+      { type: 'paragraph', text: 'Anyone can contribute to make a Standard Ebook better.' },
+    ],
+  };
+  const text = chunkDocument(doc, 'section').map((c) => c.text).join('\n');
+  assert.match(text, /handsome, clever and rich/);
+  assert.doesNotMatch(text, /epub|contribute/);
 });
 
 test('a big table is cut only between rows, never inside a row', () => {

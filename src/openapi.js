@@ -369,6 +369,56 @@ module.exports = {
         },
       },
     },
+    '/ask': {
+      post: {
+        tags: ['Search'],
+        summary: 'Ask a question: answer from our pages only, with numbered citations (Phase 2)',
+        description:
+          'Finds the best chunks with hybrid search (max 8, at most 2 per page), and the worker asks the local LLM (llama3.2:3b) to answer ONLY from them, citing [numbers]. ' +
+          'Citations to chunks that were not retrieved are removed. If the sources do not contain the answer (or the answer cites nothing valid), the answer is "I don\'t know". ' +
+          'The prompt is in prompts/answer.txt. Needs the worker running (npm run worker).',
+        ...viewerOnly,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['question'],
+                properties: {
+                  question: { type: 'string', example: 'Who wrote The Italian, and what subjects does The Online Books Page list for it?' },
+                  site: { type: 'string', enum: ['standardebooks', 'onlinebooks', 'books', 'demo'], description: 'Only use this site (optional)' },
+                  mode: { type: 'string', enum: ['section', 'merged'], default: 'section', description: 'Which chunking setting to use' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: json({
+            type: 'object',
+            properties: {
+              question: { type: 'string' },
+              answer: { type: 'string', example: 'The Italian was written by Ann Radcliffe [1]. The Online Books Page lists it under Monks -- Italy -- Fiction [2].' },
+              refused: { type: 'boolean', description: 'true = "I don\'t know"' },
+              citations: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    n: { type: 'integer' }, url: { type: 'string' }, site: { type: 'string' }, title: { type: 'string' }, headingPath: { type: 'string' },
+                    snippet: { type: 'string', example: 'Subjects: Abduction -- Italy -- Fiction, Monks -- Italy -- Fiction' }, chunkId: { type: 'integer' }, documentId: { type: 'integer' }, version: { type: 'integer' },
+                  },
+                },
+              },
+              removedCitations: { type: 'array', items: { type: 'integer' }, description: 'Citation numbers removed because no such source was given' },
+              sources: { type: 'array', description: 'All retrieved chunks, in order', items: { type: 'object' } },
+            },
+          }),
+          ...errors,
+        },
+      },
+    },
     '/failed': {
       get: {
         tags: ['Admin'],

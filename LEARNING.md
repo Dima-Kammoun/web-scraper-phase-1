@@ -371,3 +371,75 @@ I turned on pg-boss's "burst" setting: when many tasks wait, it takes the next o
 💬 **For my report/video:** "Hybrid retrieval combines PostgreSQL full-text search and Qdrant vector search
 on the chunks, merged with reciprocal rank fusion, score = sum of 1/(60 + rank), with an optional site filter.
 The question's embedding is computed by the worker through the queue, never inside the API request."
+
+---
+
+## 7. Ask a question → answer with numbered sources, or "I don't know"
+
+🎯 **WHAT:** I type a question. The system finds the best pieces (step 6), numbers them [1], [2], [3]…,
+and the AI (**llama3.2:3b**, on my computer) writes a short answer **using only those pieces**, putting the
+source number after each sentence. I get the answer + the list of sources, each with its **web address** and
+a **short quote**.
+
+❓ **WHY:** It's the heart of Phase 2. Without rules, an AI **invents** answers and nobody can check them.
+My teacher requires:
+1. **Only from the pieces**: the AI may not use its own memory.
+2. **Every fact has a source**: link + short quote.
+3. **Fake sources are removed**: if the AI writes [9] but got only 8 pieces, my code deletes [9].
+4. **"I don't know"** when the pieces don't contain the answer. If the AI's answer has **no valid source at
+   all**, my code doesn't trust it and also answers "I don't know".
+5. **Two sites in one answer**, citing both.
+
+📚 **EXAMPLES (real results):**
+
+*"How many words does the Standard Ebooks edition of Pride and Prejudice have, and which subjects does The
+Online Books Page list for it?"*
+> The Standard Ebooks edition of Pride and Prejudice has 121,970 words **[1]**. The Online Books Page lists …
+> Social classes -- Fiction, Young women -- Fiction, Courtship -- Fiction … **[2][3]**.
+- [1] standardebooks.org/ebooks/jane-austen/pride-and-prejudice: *"Word count: 121970"*
+- [2] onlinebooks…lookupid?key=olbp110795: *"Subjects: Bennet, Elizabeth (Fictitious character) -- Fiction…"*
+
+→ **two sites, both cited** ✅
+
+*"What is the price of The Italian in dollars?"* → **"I don't know: the sources I found do not contain the answer."** ✅
+
+**How it works, in 4 moves:**
+1. **Find** the 8 best pieces with hybrid search, **at most 2 per page**, so one page can't take all the places
+   and the other site gets a chance.
+2. **Build the instructions** for the AI (the *prompt*) from `prompts/answer.txt`: the rules + the numbered pieces,
+   each labelled with its website and book + the question.
+3. The **worker** asks the AI (task `answer-question` in the waiting line). The API only waits for the result.
+4. **Check the answer:** remove fake source numbers; no valid source → "I don't know"; for each cited source,
+   pick a short quote: the line of that piece that best matches the sentence citing it.
+
+**Problems found while testing, and fixed:**
+- **Junk pieces won.** Every Standard Ebooks page has the same sections ("Read free", "Improve this ebook",
+  "A brief history of this ebook"…). They contain the word "ebook", so for "…on Standard Ebooks?" they filled
+  all 8 places. **Fix:** these "website furniture" sections are no longer cut into pieces
+  (pieces went from ~7,900 to ~4,900), and in word search the **heading** ("Pride and Prejudice > Book details")
+  now counts more than the rest of the text.
+- **The AI was too slow the first time** (loading into memory). **Fix:** keep it loaded for 30 minutes.
+- **Long prompts were silently cut** by Ollama (its default reading size is small). **Fix:** `num_ctx: 8192`.
+
+📁 **FILES:**
+- `prompts/answer.txt` (new): the instructions (prompt) given to the AI.
+- `src/ask.js` (new): find pieces, build the prompt, ask the worker, remove fake sources, "I don't know", quotes.
+- `src/jobs.js`, `src/queue.js`, `scripts/worker.js` (changed): the new task `answer-question`.
+- `src/api.js`, `src/openapi.js` (changed): new web address `POST /ask` with `{"question": "..."}` (login needed).
+- `scripts/ask.js` (new): `npm run ask -- "question"`.
+- `src/chunker.js` (changed): skips the "website furniture" sections. `db/schema.sql`: heading counts more in word search.
+- `src/models.js` (changed): keeps the AI loaded, reads longer prompts.
+- `scripts/chunk-all.js` (changed): `--rebuild` starts the pieces from zero (the fingerprint notebook is kept).
+- `test/ask.test.js` (new): 6 checks, for example "fake source [9] is removed". `test/chunker.test.js`: +1 check.
+
+✅ **HOW TO CHECK** (worker running):
+- `npm.cmd run ask -- "Who wrote The Italian, and what subjects does The Online Books Page list for it?"`
+  → answer with [numbers] + sources with links and quotes.
+- `npm.cmd run ask -- "What is the price of The Italian in dollars?"` → "I don't know…"
+- http://localhost:3000/docs → `POST /ask` → *Try it out*.
+- `npm.cmd test` → `pass 66`, `fail 0`.
+
+💬 **For my report/video:** "The /ask endpoint retrieves 8 chunks with hybrid search (at most 2 per page),
+and a worker job asks llama3.2 to answer only from them, citing [numbers]. Citations to chunks that were not
+retrieved are removed, an answer with no valid citation becomes 'I don't know', and each citation shows its
+URL and a short quote. It answers questions that need two sites, citing both."

@@ -73,6 +73,13 @@ async function deactivateDocument(documentId, currentVersion) {
   });
 }
 
+// Deletes the whole collection (used by "npm run chunk-all -- --rebuild").
+async function deleteCollection() {
+  const { exists } = await client.collectionExists(COLLECTION);
+  if (exists) await client.deleteCollection(COLLECTION);
+  ready = false;
+}
+
 // How many fingerprints are stored (for checks and the report).
 async function countVectors() {
   await ensureCollection();
@@ -80,4 +87,4 @@ async function countVectors() {
   return count;
 }
 
-module.exports = { ensureCollection, saveVector, searchVectors, deactivateDocument, countVectors };
+module.exports = { ensureCollection, saveVector, searchVectors, deactivateDocument, deleteCollection, countVectors };

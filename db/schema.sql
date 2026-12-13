@@ -140,7 +140,12 @@ CREATE TABLE IF NOT EXISTS chunks (
   content_hash TEXT NOT NULL,                 -- fingerprint of the text: same text = same hash
   active       BOOLEAN NOT NULL DEFAULT true, -- false = from an old page version, not used any more
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  search_vector TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', text)) STORED,
+  -- Word search: the heading path ("Pride and Prejudice > Book details") counts more (weight A)
+  -- than the rest of the text (weight B), so a piece ABOUT the book wins.
+  search_vector TSVECTOR GENERATED ALWAYS AS (
+                  setweight(to_tsvector('english', heading_path), 'A') ||
+                  setweight(to_tsvector('english', text), 'B')
+                ) STORED,
   UNIQUE (document_id, version, mode, chunk_index)
 );
 CREATE INDEX IF NOT EXISTS chunks_active_idx ON chunks (mode, active, site);

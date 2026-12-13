@@ -17,8 +17,9 @@ const FAILED_JOBS = 'failed-jobs';
 //   hello       -> practice job (step 2)
 //   embed-chunk -> make the meaning fingerprint of one piece and store it in Qdrant
 //   embed-query -> make the meaning fingerprint of a user's question (for search)
+//   answer-question -> the AI writes an answer from numbered sources (for POST /ask)
 // Each kind has its own waiting line, so a question never waits behind thousands of pieces.
-const QUEUES = ['hello', 'embed-chunk', 'embed-query'];
+const QUEUES = ['hello', 'embed-chunk', 'embed-query', 'answer-question'];
 
 // The retry rules, read from .env (see .env.example).
 const queueRules = {

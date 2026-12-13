@@ -23,6 +23,7 @@ async function embed(text, kind = 'document') {
   const data = await callOllama('/api/embed', {
     model: config.embedModel,
     input: EMBED_PREFIX[kind] + text,
+    keep_alive: '30m',
   });
   const vector = data.embeddings && data.embeddings[0];
   if (!Array.isArray(vector) || vector.length !== config.embedDimensions) {
@@ -41,7 +42,11 @@ async function chat(prompt, { json = false, system } = {}) {
     messages,
     stream: false,
     format: json ? 'json' : undefined,
-    options: { temperature: 0 }, // 0 = always the most likely answer, no creativity
+    keep_alive: '30m', // keep the model in memory between questions (loading it takes ~1 minute)
+    options: {
+      temperature: 0, // 0 = always the most likely answer, no creativity
+      num_ctx: 8192, // how much text the model can read at once; Ollama's default is smaller and silently cuts long prompts
+    },
   });
   return data.message.content;
 }

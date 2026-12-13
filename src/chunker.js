@@ -12,6 +12,22 @@ const crypto = require('crypto');
 
 const MAX_CHARS = { section: 1000, merged: 1500 };
 
+// Sections that are the same "website furniture" on every Standard Ebooks page (download links,
+// "help improve this ebook", lists of sources...). They never answer a question about a book,
+// and in tests they pushed the useful pieces out of the top results, so they are not kept.
+const SKIP_SECTIONS = [
+  /^read free$/i,
+  /^download for ereaders$/i,
+  /^read online$/i,
+  /^a brief history of this ebook$/i,
+  /^more details$/i,
+  /^sources$/i,
+  /^transcriptions$/i,
+  /^page scans$/i,
+  /^improve this ebook$/i,
+];
+const isSkipped = (path) => path.slice(1).some((heading) => SKIP_SECTIONS.some((re) => re.test(heading)));
+
 // Site fields from Phase 1 (author, subjects, price...) are not in the page text,
 // so they become their own "Book details" piece. Pictures and links are left out.
 const FIELD_LABELS = {
@@ -92,7 +108,7 @@ function toSections(doc) {
     }
   }
   if (current.lines.length) sections.push(current);
-  return sections;
+  return sections.filter((s) => !isSkipped(s.path));
 }
 
 // Puts lines together into pieces no longer than `max` letters, cutting only between lines.

@@ -3,7 +3,7 @@
 // and the queue tries again later (see src/queue.js).
 const pool = require('./db');
 const config = require('./config');
-const { embed } = require('./models');
+const { embed, chat } = require('./models');
 const { saveVector } = require('./vectorStore');
 
 // Practice job from step 2: says hello, or fails on purpose.
@@ -55,4 +55,11 @@ async function embedQuery({ text }) {
   return { message: `question "${text.slice(0, 60)}" -> fingerprint made`, vector };
 }
 
-module.exports = { hello, 'embed-chunk': embedChunk, 'embed-query': embedQuery };
+// Asks the AI to write an answer from the numbered sources (the prompt is built in src/ask.js).
+// The API waits for this result. Returns { message, answer }.
+async function answerQuestion({ prompt }) {
+  const answer = await chat(prompt);
+  return { message: `answer written (${answer.length} letters)`, answer };
+}
+
+module.exports = { hello, 'embed-chunk': embedChunk, 'embed-query': embedQuery, 'answer-question': answerQuestion };
