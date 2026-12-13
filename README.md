@@ -11,6 +11,8 @@ with an authenticated API (Swagger docs) and a small web UI called *The Reading 
 
 Theme: **book catalogs**. The three sites share titles and authors, so Phase 2 can combine them.
 
+**Phase 2 track: Track 2 — Structured extraction** (see [below](#track-2--structured-extraction)).
+
 ---
 
 ## Quick start
@@ -48,11 +50,23 @@ Press **Ctrl+C** once to stop safely; running `npm run crawl` again resumes from
 | `npm test` | unit tests (saved HTML / robots.txt files, no live sites) |
 | `npm run db:create` | create the database named in `DATABASE_URL` |
 | `npm run db:setup` | create tables + first accounts (safe to run again) |
+| `npm run migrate` | run the Phase 2 migrations in `db/migrations/` (each runs once) |
 | `npm run db:reset` | delete all crawled data, **keep the user accounts** |
 | `npm run crawl -- [options]` | command-line crawler (`--new`, `--sites a,b`, `--max-pages N`, `--max-depth N`, `--mode full\|incremental`) |
 | `npm run export [-- --limit N]` | write cleaned documents to `exports/<site>.json` |
 | `npm run demo-server` | local test site on port 4000 (failures + versioning demo) |
 | `npm run user -- list` / `add <name> <password> <admin\|viewer>` | manage accounts |
+
+## Track 2 — Structured extraction
+
+Phase 2 turns the crawled pages into **clean records**: books, authors, and subjects, each stored once even when it
+appears on several sites, with the source page, page version and supporting text kept for every fact.
+
+```bash
+npm run migrate        # creates the 5 Track 2 tables (book, author, book_author, book_subject, book_source)
+```
+
+Table design: [docs/track2-schema.md](docs/track2-schema.md).
 
 ## Settings (`.env`)
 

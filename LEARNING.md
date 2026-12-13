@@ -574,3 +574,47 @@ too generous on 3 answers (it found the key words, but the answer also said some
 💬 **For my report/video:** "I wrote 30 questions from my own pages and checked each one against the stored pages.
 Retrieval found a correct source in the top 5 for every answerable question. Answers were 90% correct by my rules
 and 80% by hand; the failures are multi-step reasoning, listing and one refusal, which come from the small local model."
+
+---
+
+## 10. Five new tables for clean book facts (Track 2 starts)
+
+🎯 **WHAT:** I made **5 empty tables** (a table = a spreadsheet inside the database) where books, authors and
+subjects will be stored as **clean, separate records**, like a school register instead of a pile of report cards.
+
+| Table | One row = | Example |
+|---|---|---|
+| `book` | one book, **only once** | *Oliver Twist* |
+| `author` | one writer, **only once**, with birth and death years | *Charles Dickens, 1812–1870* |
+| `book_author` | who wrote which book | Dickens → *Oliver Twist* |
+| `book_subject` | what the book is about | *Oliver Twist* → *Orphans* |
+| `book_source` | which web page shows the book, with that page's facts | Standard Ebooks page: 159,000 words |
+
+❓ **WHY:** Today a book is just text on 2 pages. You can't exactly ask "all books by Dickens" or "authors born
+before 1800". With tables:
+- numbers are stored as numbers (**typed columns**), so we can sort and filter
+- links must point to rows that really exist (**foreign keys**), so the data can't break.
+
+The teacher requires 3–5 such tables for Track 2.
+
+📚 **EXAMPLE:** *Pride and Prejudice* is on Standard Ebooks ("Jane Austen") and on the Online Books Page
+("Austen, Jane, 1775-1817"). After step 11 it will be **1** book, **1** author (born 1775, died 1817), and **2**
+`book_source` rows, one per page.
+Every link row also keeps **where the fact came from** (**provenance**): the page address, the page version and
+the exact words that prove it.
+
+📁 **FILES:**
+- `db/migrations/001_track2_tables.sql` (new): creates the 5 tables. A **migration** = a file that changes the database's structure.
+- `scripts/migrate.js` (new): runs each migration file **once**, all or nothing (`npm run migrate`).
+- `docs/track2-schema.md` (new): every table and column explained, for the report.
+- `README.md` (changed): "Track 2 — Structured extraction" section.
+- `package.json` (changed): `npm run migrate`.
+
+✅ **HOW TO CHECK:**
+- `npm.cmd run migrate` → `Applied 001_track2_tables.sql` the first time, then `001_track2_tables.sql: already applied`.
+- `npm.cmd run count` → the same page counts as before (nothing old was touched).
+- `npm.cmd test` → all tests pass.
+
+💬 **For my report/video:** "For Track 2 I designed five tables (book, author, book_author, book_subject,
+book_source) with typed columns and foreign keys; every fact keeps its source page, page version and supporting
+text, so each record can be traced back to the web page it came from."
