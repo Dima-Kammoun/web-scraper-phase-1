@@ -393,3 +393,74 @@ mark { background: linear-gradient(180deg, transparent 45%, rgba(217, 181, 106, 
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .shelf-book:hover .cover, .shelf-book:focus-visible .cover, .card:hover, .btn:hover:not(:disabled) { transform: none; }
 }
+
+/* ---------- 14. Phase 2: Ask the Librarian ---------- */
+.ask-desk input { font-size: 18px; }
+.examples { max-width: 760px; margin: 14px auto 0; font-size: 15px; }
+.examples a { color: var(--brass-light); }
+.answer-panel { max-width: 860px; margin: 26px auto 0; padding: 20px 26px; }
+.answer-panel h2 { font-size: 24px; }
+.answer-text p { margin: 0 0 0.8em; font-size: 18px; }
+a.cite { font-size: 0.78em; vertical-align: super; line-height: 0; margin-left: 1px; color: var(--burgundy); font-weight: 600; text-decoration: none; }
+a.cite:hover, a.cite:focus-visible { text-decoration: underline; }
+.sources-title { margin: 20px 0 8px; font-size: 18px; color: var(--forest); border-top: 1px solid rgba(184, 137, 59, 0.45); padding-top: 14px; }
+.citations { margin: 0; padding-left: 26px; }
+.citations > li { margin-bottom: 14px; }
+.citations > li::marker { color: var(--burgundy); font-weight: 600; }
+.cite-head { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
+.cite-path { font-size: 14px; }
+.citations blockquote { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--brass); font-style: italic; color: var(--ink-soft); font-size: 15.5px; }
+.cite-links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; margin-top: 4px; }
+.cite-links a { color: var(--forest); }
+.answer-panel.refused { border-color: #b06470; }
+.answer-panel.refused h2 { color: var(--burgundy); }
+.small-note { font-size: 14px; }
+.spinner { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border-radius: 50%; border: 2px solid rgba(184, 137, 59, 0.35); border-top-color: var(--brass); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 15. Phase 2: Records room (entity browser) ---------- */
+.intro { max-width: 820px; margin-top: -6px; }
+.record-tabs { justify-content: flex-start; margin: 10px 0 16px; }
+.record-tabs a {
+  font: 16px var(--serif-body); font-variant: small-caps; letter-spacing: 0.04em; text-decoration: none;
+  padding: 5px 16px; border-radius: 999px; color: var(--cream-2);
+  background: rgba(31, 58, 46, 0.55); border: 1px solid rgba(184, 137, 59, 0.4);
+}
+.record-tabs a:hover { background: rgba(31, 58, 46, 0.85); }
+.record-tabs a[aria-current="page"] { background: var(--forest); color: var(--brass-light); border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+.record-filters { margin-bottom: 18px; }
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; }
+.filter { display: flex; flex-direction: column; gap: 3px; }
+.filter input, .filter select { width: 100%; font-size: 15.5px; }
+.record-filters .field-label { color: var(--forest); font-size: 14px; margin: 0; }
+.filter input, .filter select { padding: 7px 10px; }
+.filter-check { align-self: end; color: var(--ink); font-size: 15px; padding-bottom: 6px; }
+.filter-actions { display: flex; gap: 10px; margin-top: 12px; }
+.filter-actions .btn.ghost { color: var(--forest); border-color: var(--forest); text-decoration: none; }
+.records-table td:first-child { color: inherit; }
+.records-table a { color: var(--forest); }
+.sort-link { color: var(--forest); text-decoration: none; }
+.sort-link:hover { text-decoration: underline; }
+.records-table .stars { font-size: 14px; }
+
+.record-head { margin-bottom: 18px; }
+.record-head h1 { margin: 2px 0 4px; }
+.record-head .kicker { color: var(--brass-light); letter-spacing: 0.1em; }
+.record-head .byline { color: var(--cream-2); }
+.record-head .byline a { color: var(--brass-light); }
+.records-table thead th { white-space: nowrap; }
+.record-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.source-card { padding: 10px 0 12px; border-bottom: 1px solid rgba(184, 137, 59, 0.35); }
+.source-card:last-child { border-bottom: 0; }
+.paper-details { margin-top: 8px; font-size: 15px; }
+.paper-details dt { color: var(--brass-dark); }
+.paper-details dd { color: var(--ink); }
+.rel-title { font-size: 18px; margin: 12px 0 4px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.rel-title a { color: var(--forest); }
+.proofs { list-style: none; margin: 0 0 6px; padding: 0; }
+.proof { font-size: 14.5px; margin: 4px 0; color: var(--ink); }
+.proof a { color: var(--forest); }
+.subject-list { margin: 0; padding-left: 20px; }
+.subject-list a { color: var(--forest); }
+.written-as { margin: 0 0 10px; padding-left: 20px; }
+@media (max-width: 900px) { .record-grid { grid-template-columns: 1fr; } }

@@ -89,6 +89,12 @@ How the tables are filled:
 
 Table design: [docs/track2-schema.md](docs/track2-schema.md).
 
+Web UI (Phase 2, [public/phase2.js](public/phase2.js)):
+- **Ask** (`#/ask`): question box, optional site filter; the answer has numbered citations `[1]` that open the
+  source page, and a source list with the quoted snippet. Questions the sources cannot answer are refused.
+- **Records** (`#/records/books`, `authors`, `subjects`): the Track 2 entity browser: filters, click a column title
+  to sort, pages; each record page (`#/record/books/45`) shows related records and every source link with its proof.
+
 ## Settings (`.env`)
 
 All settings come from environment variables (see [.env.example](.env.example)). No secrets are in the repository.

@@ -7,6 +7,7 @@
 //   3. safety + formatting helpers       8. screen: book page
 //   4. covers (real or generated)        9. screen: dashboard (live)
 //   5. screen: login                     10. choosing the screen (router)
+//   (Phase 2 screens: Ask + Records, are in phase2.js)
 // =====================================================================
 'use strict';
 
@@ -580,7 +581,7 @@ async function showBook(id, params, alive) {
     );
     // Back: to the previous screen if there is one, otherwise to the catalog.
     document.getElementById('back-btn').addEventListener('click', () => {
-      if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back();
+      if (window.history.length > 1) window.history.back();
       else location.hash = '#/catalog';
     });
     document.getElementById('book-title').focus({ preventScroll: true });
@@ -827,7 +828,7 @@ async function router() {
   const alive = () => myNumber === screenNumber;
 
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  const [name = 'search', id] = path.split('/');
+  const [name = 'search', id] = path.split('/'); // #/record/books/45 -> name "record", id "books"
   const params = new URLSearchParams(query);
   const topbar = document.getElementById('topbar');
 
@@ -838,7 +839,7 @@ async function router() {
   topbar.hidden = false;
   document.getElementById('who').textContent = `${session.user.username} · ${session.user.role === 'admin' ? 'librarian' : 'reader'}`;
   document.querySelectorAll('[data-nav]').forEach((a) => {
-    if (a.dataset.nav === (name || 'search')) a.setAttribute('aria-current', 'page');
+    if (a.dataset.nav === (name === 'record' ? 'records' : name || 'search')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
 
@@ -859,6 +860,13 @@ async function router() {
         return await showCatalog(params, alive);
       case 'book':
         return await showBook(Number(id), params, alive);
+      // Phase 2 screens (public/phase2.js)
+      case 'ask':
+        return await showAsk(params, alive);
+      case 'records':
+        return await showRecords(id || 'books', params, alive);
+      case 'record':
+        return await showRecord(id, Number(path.split('/')[2]), alive);
       case 'dashboard': {
         const stop = await showDashboard(params, alive);
         if (alive()) leaveScreen = stop;

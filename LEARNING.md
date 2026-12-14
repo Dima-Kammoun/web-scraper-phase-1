@@ -732,3 +732,37 @@ type `artsybashev` in **author**, Execute → 1 book, *Sanine*.
 
 💬 **For my report/video:** "GET /entities/:type gives filtered, sorted, paginated lists of books, authors and subjects;
 GET /entities/:type/:id gives one record with its related records, and every fact carries its source URL, page version and supporting text."
+
+## 14. The screens: Ask the Librarian + the Records Room
+
+🎯 **WHAT:** 2 new screens in the website (menu: **Ask** and **Records**):
+- **Ask**: type a question → the answer, with small numbers **[1] [2]** that open the page the fact came from.
+  Under it, the list of sources with the exact sentence that was used.
+- **Records**: the clean books, authors and subjects in tables. Filter boxes, **click a column title to sort**
+  (click again = the other direction), page numbers. Click a name → its record page with **related records**
+  (a book's authors and subjects, an author's books) and **source links** with the proof words.
+
+❓ **WHY:** The assignment asks for an "Ask page" with numbered citations that open the source page, and (Track 2)
+an "entity browser": a list per type with filters, sorting and pagination, and a detail page with related records and source links.
+
+📚 **EXAMPLES:**
+- Ask "Who wrote The Italian, and when was the author born?" → "Ann Radcliffe wrote The Italian [1][2]…" (about 18 seconds, local AI).
+- Ask "What is the ISBN of Sanine?" → **Not in our books**: "I don't know: the sources I found do not contain the answer."
+- Records → Books → tick "Only books on 2+ sites", click **Words** → 165 merged books, longest first.
+- Sanine's record → 1 author with 2 proofs: "Artsybashev, M. (Mikhail), 1878-1927" (Online Books) and "Mikhail Artsybashev" (Standard Ebooks).
+
+Also fixed: "← Back" on a book page always went to the Catalog (a variable called `history` hid the browser's history).
+
+📁 **FILES:**
+- `public/phase2.js` (new): the Ask screen, the Records list, the record pages. All text goes through `esc()` (no HTML injection),
+  outside links through `safeUrl()` (only http/https).
+- `public/app.js` (changed): menu + router know `#/ask`, `#/records/...`, `#/record/...`; Back button fix.
+- `public/index.html` (changed): menu links, loads `phase2.js`. `public/style.css` (changed): sections 14–15.
+
+✅ **HOW TO CHECK** (`npm.cmd start` + `npm.cmd run worker` + Qdrant): open http://localhost:3000, log in,
+- **Ask** → click an example question → wait for the answer → click **[1]** → the source page opens in a new tab.
+- **Records** → type `Austen` in Author → **Filter** → click *Pride and Prejudice* → 2 pages, author with years, period "Regency-era" (AI).
+
+💬 **For my report/video:** "The Ask page shows the answer with numbered citations that open the source pages, and refuses when
+the sources don't contain the answer. The Records room is the Track 2 entity browser: filter, sort and page through books,
+authors and subjects; every record shows its related records and the source links that prove each fact."
