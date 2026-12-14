@@ -1,4 +1,4 @@
-# Book Scraper — Web Scraper Phase 1
+# Book Scraper — Web Scraper Phase 1 + Phase 2
 
 A crawler that **extracts, cleans, versions and serves** book data from three static websites,
 with an authenticated API (Swagger docs) and a small web UI called *The Reading Room*.
@@ -12,6 +12,18 @@ with an authenticated API (Swagger docs) and a small web UI called *The Reading 
 Theme: **book catalogs**. The three sites share titles and authors, so Phase 2 can combine them.
 
 **Phase 2 track: Track 2 — Structured extraction** (see [below](#track-2--structured-extraction)).
+
+**Phase 2 deliverables**
+
+| What | Where |
+|---|---|
+| Report (Phase 1 + Phase 2 sections 8–14) | [docs/report.html](docs/report.html) → `docs/report.pdf` (print with Edge/Chrome) |
+| Track 2 schema | [docs/track2-schema.md](docs/track2-schema.md), migrations in [db/migrations/](db/migrations/) |
+| Evaluation: 30 questions, results | [eval/questions.json](eval/questions.json), [eval/RESULTS.md](eval/RESULTS.md), `eval/results-*.json` |
+| Merge check (20 merges) | [eval/merge-check.md](eval/merge-check.md) |
+| Prompt templates | [prompts/answer.txt](prompts/answer.txt), [prompts/extract.txt](prompts/extract.txt) |
+| Database dump | [db/dump/scraper.dump](db/dump/scraper.dump) (see *Database dump* below) |
+| Video plan / link | [docs/video-plan.md](docs/video-plan.md) · video: *link to be added* |
 
 ---
 
@@ -52,6 +64,7 @@ Press **Ctrl+C** once to stop safely; running `npm run crawl` again resumes from
 | `npm run db:setup` | create tables + first accounts (safe to run again) |
 | `npm run migrate` | run the Phase 2 migrations in `db/migrations/` (each runs once) |
 | `npm run db:reset` | delete all crawled data, **keep the user accounts** |
+| `npm run db:dump` | write `db/dump/scraper.dump` (compressed, without user accounts and queue history) |
 | `npm run crawl -- [options]` | command-line crawler (`--new`, `--sites a,b`, `--max-pages N`, `--max-depth N`, `--mode full\|incremental`) |
 | `npm run export [-- --limit N]` | write cleaned documents to `exports/<site>.json` |
 | `npm run demo-server` | local test site on port 4000 (failures + versioning demo) |
@@ -204,6 +217,19 @@ BeautifulSoup + FastAPI) would work just as well, but would mean two languages o
 - A descriptive User-Agent with a contact address is sent on every request.
 - At most one request per second per site, or the site's `Crawl-delay` if longer (The Online Books Page asks for 5 s).
 - No logins, paywalls or CAPTCHAs are crawled, and no bot-detection is bypassed.
+
+## Database dump
+
+`db/dump/scraper.dump` is a compressed PostgreSQL dump (`npm run db:dump`) of every table: crawled pages, documents and
+versions, chunks, the embedding and LLM caches, and the 5 Track 2 tables. Left out on purpose: the **data** of `users`
+(password hashes) and the `pgboss` queue history. To restore into an empty database:
+
+```bash
+pg_restore --no-owner -d "<DATABASE_URL>" db/dump/scraper.dump
+npm run db:setup     # creates the admin and viewer accounts from .env
+npm run worker       # (own window) pg-boss creates its queue tables
+npm run embed-all    # refills Qdrant from embedding_cache: no model calls needed
+```
 
 ## Tests
 

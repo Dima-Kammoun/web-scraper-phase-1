@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Web Scraper Phase 1 — Report</title>
+<title>Web Scraper — Report (Phase 1 and Phase 2)</title>
 <style>
   @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
   * { box-sizing: border-box; }
@@ -306,6 +306,303 @@ extraction and login roles, all from saved fixture files.</p>
 <p>The per-domain delay and the seen set work because there is one process. Phase 2 moves the frontier into a job queue
 with several stateless workers calling <code>processUrl</code>; the delay then becomes a shared token bucket in Redis and
 the seen set a shared store, followed by Docker, CI and a JavaScript-rendered site.</p>
+
+
+<!-- ================================================================== -->
+<!-- ========================= PHASE 2 ================================= -->
+<!-- ================================================================== -->
+<h1 class="page-break">Web Scraper — Phase 2</h1>
+<p class="sub">Retrieval-augmented answers with citations, and Track 2: structured extraction into tables</p>
+<div class="meta">
+  <span><b>Author:</b> Dima Kammoun</span>
+  <span><b>Track:</b> 2 — Structured extraction</span>
+  <span><b>Date:</b> 14 December 2026</span>
+</div>
+
+<h2>8. What Phase 2 adds, and the Phase 1 gaps that were fixed</h2>
+<p>Phase 2 answers natural-language questions about the crawled book pages with citations to the exact source URLs
+(Part A), measures this with 30 checked questions (Part B), and turns the pages into clean relational records —
+books, authors, subjects — that users can filter and browse (Part C, Track 2).</p>
+<table>
+  <tr><th style="width:30%">Gap in Phase 1</th><th>Fix</th></tr>
+  <tr><td>No job queue: all work ran inside the crawler or API process</td>
+      <td><b>pg-boss</b> queue stored in PostgreSQL and a separate worker (<code>npm run worker</code>). Every embedding and LLM call is a job with 3 tries, exponential backoff and a dead-letter queue (<code>failed-jobs</code>) — the same rules as the Phase 1 retries. The API never calls a model: <code>POST /ask</code> queues an <code>embed-query</code> and an <code>answer-question</code> job and waits for their results.</td></tr>
+  <tr><td>The sites hardly overlapped: only <b>2</b> books were on both Standard Ebooks and The Online Books Page, so multi-source questions were impossible</td>
+      <td>An author crawl (<code>npm run crawl-authors</code>) searched each Standard Ebooks author on The Online Books Page and kept the titles found on both, reusing the Phase 1 crawler (robots.txt, 5 s crawl delay, retries). Online Books Page documents went from 140 to 304; <b>165 books</b> are now on two sites.</td></tr>
+  <tr><td>No chunker</td>
+      <td>Not needed in Phase 1. The Phase 1 cleaner already stored pages as ordered, typed blocks (headings, paragraphs, lists, tables), not one flat string, so a structure-aware chunker could be built on top (section 10).</td></tr>
+</table>
+
+<h2>9. Architecture</h2>
+<figure>
+<svg width="680" height="400" viewBox="0 0 680 400" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="p2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f3a5f"/></marker></defs>
+  <style>.b2{fill:#fff;stroke:#1f3a5f;stroke-width:1.4}.h2b{fill:#e8eef6;stroke:#1f3a5f;stroke-width:1.4}.n2{fill:#e9f6ee;stroke:#2f7d4f;stroke-width:1.4}.y2{fill:#fff7e6;stroke:#b7791f;stroke-width:1.4}.s2{font-size:9.5px;fill:#5b6473}.t2{font-size:12px;font-weight:600;fill:#1f3a5f}.l2{stroke:#1f3a5f;stroke-width:1.3;fill:none;marker-end:url(#p2a)}</style>
+  <rect class="b2" x="10" y="20" width="130" height="62" rx="6"/>
+  <text class="t2" x="75" y="42" text-anchor="middle">Browser</text>
+  <text class="s2" x="75" y="57" text-anchor="middle">Search · Ask · Records</text>
+  <text class="s2" x="75" y="70" text-anchor="middle">Catalog · Dashboard</text>
+  <rect class="h2b" x="190" y="20" width="200" height="62" rx="6"/>
+  <text class="t2" x="290" y="40" text-anchor="middle">API — Express 5 (JWT)</text>
+  <text class="s2" x="290" y="55" text-anchor="middle">/search/hybrid · /ask · /entities</text>
+  <text class="s2" x="290" y="68" text-anchor="middle">never calls a model itself</text>
+  <rect class="h2b" x="190" y="120" width="200" height="56" rx="6"/>
+  <text class="t2" x="290" y="140" text-anchor="middle">Crawler (Phase 1)</text>
+  <text class="s2" x="290" y="155" text-anchor="middle">new / changed / removed page →</text>
+  <text class="s2" x="290" y="167" text-anchor="middle">queues chunk-document</text>
+  <rect class="y2" x="190" y="214" width="200" height="56" rx="6"/>
+  <text class="t2" x="290" y="234" text-anchor="middle">Job queue — pg-boss</text>
+  <text class="s2" x="290" y="249" text-anchor="middle">3 tries · backoff · failed-jobs</text>
+  <text class="s2" x="290" y="261" text-anchor="middle">(dead-letter queue)</text>
+  <rect class="h2b" x="190" y="306" width="200" height="84" rx="6"/>
+  <text class="t2" x="290" y="326" text-anchor="middle">Worker (npm run worker)</text>
+  <text class="s2" x="290" y="341" text-anchor="middle">chunk-document · embed-chunk</text>
+  <text class="s2" x="290" y="354" text-anchor="middle">embed-query · answer-question</text>
+  <text class="s2" x="290" y="367" text-anchor="middle">extract-document · extract-llm</text>
+  <text class="s2" x="290" y="380" text-anchor="middle">caches: embedding_cache, extraction_cache</text>
+  <path d="M480 30 v200 a50 13 0 0 0 100 0 v-200" class="b2"/>
+  <ellipse class="b2" cx="530" cy="30" rx="50" ry="13"/>
+  <text class="t2" x="530" y="70" text-anchor="middle">PostgreSQL</text>
+  <text class="s2" x="530" y="88" text-anchor="middle">Phase 1 tables</text>
+  <text class="s2" x="530" y="101" text-anchor="middle">chunks (+ full-text)</text>
+  <text class="s2" x="530" y="114" text-anchor="middle">embedding_cache</text>
+  <text class="s2" x="530" y="127" text-anchor="middle">extraction_cache</text>
+  <text class="s2" x="530" y="140" text-anchor="middle">Track 2: book, author,</text>
+  <text class="s2" x="530" y="153" text-anchor="middle">book_author, book_subject,</text>
+  <text class="s2" x="530" y="166" text-anchor="middle">book_source</text>
+  <text class="s2" x="530" y="179" text-anchor="middle">pgboss (queue)</text>
+  <rect class="n2" x="470" y="276" width="200" height="44" rx="6"/>
+  <text class="t2" x="570" y="294" text-anchor="middle">Qdrant (vectors)</text>
+  <text class="s2" x="570" y="309" text-anchor="middle">768-d, filter by site / mode / active</text>
+  <rect class="n2" x="470" y="338" width="200" height="52" rx="6"/>
+  <text class="t2" x="570" y="356" text-anchor="middle">Ollama (local models)</text>
+  <text class="s2" x="570" y="371" text-anchor="middle">nomic-embed-text · llama3.2:3b</text>
+  <text class="s2" x="570" y="383" text-anchor="middle">only via src/models.js</text>
+  <path class="l2" d="M140 51 H188"/>
+  <path class="l2" d="M290 82 V100 H290" />
+  <path class="l2" d="M250 82 V96 H150 V242 H188"/><text class="s2" x="154" y="236">POST /ask jobs</text>
+  <path class="l2" d="M290 176 V212"/>
+  <path class="l2" d="M290 270 V304"/>
+  <path class="l2" d="M390 51 H478"/><text class="s2" x="400" y="45">read · search</text>
+  <path class="l2" d="M390 348 H430 V200 H478"/><text class="s2" x="396" y="196">chunks · facts</text>
+  <path class="l2" d="M390 330 H440 V298 H468"/>
+  <path class="l2" d="M390 372 H468"/>
+</svg>
+<figcaption>Figure 3 — Phase 2 architecture. All model work runs in the worker as queued jobs; the API and the crawler only add jobs.</figcaption>
+</figure>
+
+<h3>From a URL to a cited answer</h3>
+<figure>
+<svg width="680" height="430" viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="p2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f3a5f"/></marker></defs>
+  <style>.hd{fill:#1f3a5f}.ht{font-size:10.5px;font-weight:600;fill:#fff}.ll{stroke:#9aa6b8;stroke-width:1;stroke-dasharray:4 3}.m{stroke:#1f3a5f;stroke-width:1.2;fill:none;marker-end:url(#p2s)}.r{stroke:#2f7d4f;stroke-width:1.2;fill:none;stroke-dasharray:5 3;marker-end:url(#p2s)}.mt{font-size:9.5px;fill:#1d2433}.ph{font-size:10px;font-weight:600;fill:#b7791f}</style>
+  <!-- lifelines: Site 40, Crawler 130, Postgres 230, Worker 340, Ollama 440, Qdrant 530, User/API 630 -->
+  <rect class="hd" x="5" y="5" width="70" height="22" rx="4"/><text class="ht" x="40" y="20" text-anchor="middle">Website</text>
+  <rect class="hd" x="95" y="5" width="70" height="22" rx="4"/><text class="ht" x="130" y="20" text-anchor="middle">Crawler</text>
+  <rect class="hd" x="190" y="5" width="80" height="22" rx="4"/><text class="ht" x="230" y="20" text-anchor="middle">PostgreSQL</text>
+  <rect class="hd" x="305" y="5" width="70" height="22" rx="4"/><text class="ht" x="340" y="20" text-anchor="middle">Worker</text>
+  <rect class="hd" x="405" y="5" width="70" height="22" rx="4"/><text class="ht" x="440" y="20" text-anchor="middle">Ollama</text>
+  <rect class="hd" x="495" y="5" width="70" height="22" rx="4"/><text class="ht" x="530" y="20" text-anchor="middle">Qdrant</text>
+  <rect class="hd" x="585" y="5" width="90" height="22" rx="4"/><text class="ht" x="630" y="20" text-anchor="middle">User + API</text>
+  <line class="ll" x1="40" y1="27" x2="40" y2="425"/><line class="ll" x1="130" y1="27" x2="130" y2="425"/><line class="ll" x1="230" y1="27" x2="230" y2="425"/>
+  <line class="ll" x1="340" y1="27" x2="340" y2="425"/><line class="ll" x1="440" y1="27" x2="440" y2="425"/><line class="ll" x1="530" y1="27" x2="530" y2="425"/><line class="ll" x1="630" y1="27" x2="630" y2="425"/>
+  <text class="ph" x="8" y="44">Indexing (once per page version)</text>
+  <path class="m" d="M130 56 H42"/><text class="mt" x="48" y="52">GET (robots, delay)</text>
+  <path class="r" d="M40 70 H128"/><text class="mt" x="48" y="66">HTML</text>
+  <path class="m" d="M130 88 H228"/><text class="mt" x="134" y="84">clean · hash · version v</text>
+  <path class="m" d="M130 104 H228"/><text class="mt" x="134" y="100">queue chunk-document</text>
+  <path class="m" d="M230 122 H338"/><text class="mt" x="236" y="118">job → chunk by headings</text>
+  <path class="m" d="M340 140 H232"/><text class="mt" x="246" y="136">chunks (doc, v, URL, heading path)</text>
+  <path class="m" d="M340 158 H438"/><text class="mt" x="346" y="154">embed-chunk (if hash not cached)</text>
+  <path class="r" d="M440 172 H342"/><text class="mt" x="350" y="168">768 numbers</text>
+  <path class="m" d="M340 190 H528"/><text class="mt" x="346" y="186">upsert vector; old version → inactive</text>
+  <text class="ph" x="8" y="222">Answering</text>
+  <path class="m" d="M630 236 H342"/><text class="mt" x="420" y="232">POST /ask → job embed-query</text>
+  <path class="m" d="M340 252 H438"/><path class="r" d="M440 264 H342"/><text class="mt" x="346" y="249">embed the question</text>
+  <path class="m" d="M630 284 H532"/><text class="mt" x="546" y="280">vector top 40</text>
+  <path class="m" d="M630 302 H232"/><text class="mt" x="300" y="298">keyword top 40 (tsvector) → RRF → best 8 chunks (≤2 per page)</text>
+  <path class="m" d="M630 324 H342"/><text class="mt" x="420" y="320">job answer-question (numbered chunks)</text>
+  <path class="m" d="M340 340 H438"/><text class="mt" x="346" y="336">llama3.2:3b, temp 0</text>
+  <path class="r" d="M440 354 H342"/><text class="mt" x="346" y="366">"… 1764 [1][2]"</text>
+  <path class="r" d="M340 380 H628"/><text class="mt" x="400" y="376">answer text</text>
+  <rect x="540" y="388" width="135" height="34" rx="4" fill="#e9f6ee" stroke="#2f7d4f"/>
+  <text class="mt" x="607" y="402" text-anchor="middle">drop citations not given;</text>
+  <text class="mt" x="607" y="415" text-anchor="middle">none left → "I don't know"</text>
+</svg>
+<figcaption>Figure 4 — Sequence from URL to cited answer. Solid arrows are requests, dashed green arrows are replies.</figcaption>
+</figure>
+
+<h2 class="page-break">10. Chunking, retrieval and answers (Part A)</h2>
+<h3>Chunking: structure-aware, two settings compared</h3>
+<ul>
+  <li>The chunker (<code>src/chunker.js</code>) walks the Phase 1 blocks and starts a new chunk at every heading. Each chunk
+      stores its <b>document id, version, source URL and heading path</b> (e.g. <i>The Italian &gt; Description</i>), and the heading
+      path is written at the top of the chunk text so a chunk always says which book it belongs to.</li>
+  <li>A long section is split <b>between sentences</b>, a table <b>between rows</b>, never mid-row; each row is written with its column names (“Price: £51.77; Availability: …”), so a row still makes sense on its own.</li>
+  <li>A “Book details” chunk is built from the Phase 1 selector fields (author, word count, price, call number…), because these
+      facts are not in the page text but are often asked.</li>
+  <li>Boilerplate sections that are identical on every Standard Ebooks page (“Read free”, “A brief history of this ebook”, download
+      links) are skipped: they matched almost every question and pushed the useful chunks out.</li>
+</ul>
+<table>
+  <tr><th></th><th>section (one chunk per heading, ≤ 1,000 chars) — <b>default</b></th><th>merged (neighbour sections joined, ≤ 1,500 chars)</th></tr>
+  <tr><td>Active chunks</td><td>3,364</td><td>1,493</td></tr>
+  <tr><td>Correct answers (rule-graded)</td><td>27/30</td><td>27/30</td></tr>
+  <tr><td>Expected page ranked 1st</td><td>23/26</td><td>22/26</td></tr>
+  <tr><td>MRR of the first expected page</td><td>0.931</td><td>0.912</td></tr>
+  <tr><td>Average time per question</td><td>3.3 s</td><td>2.5 s</td></tr>
+</table>
+<p>Both settings answer the same questions correctly. <b>section</b> ranks the right page first slightly more often (smaller,
+more precise chunks), <b>merged</b> needs 56% fewer chunks and gives shorter prompts. I keep <b>section</b> as the default
+because precise retrieval matters most for citations, and the extra chunks cost nothing on a local model.</p>
+
+<h3>Vector store, hybrid retrieval and re-indexing</h3>
+<ul>
+  <li><b>Qdrant</b> stores one 768-number vector per chunk with a small payload (chunk id, document id, version, site, URL, mode,
+      active) that it can filter on. <b>Alternative: pgvector</b>, which would keep vectors inside PostgreSQL and allow one SQL
+      join — but it has no Windows build for my PostgreSQL 19, while Qdrant runs as one local program and has an official
+      JavaScript client. Chunk text and metadata stay in PostgreSQL; Qdrant only holds what it needs to search.</li>
+  <li><b>Hybrid search</b> (<code>GET /search/hybrid</code>): the Phase 1 keyword index (<code>tsvector</code> on the chunks, heading
+      weighted higher) and Qdrant each return their top 40; they are merged with <b>reciprocal rank fusion</b>
+      (score = Σ 1/(60 + rank)). An optional <code>site</code> filter applies to both lists. The response shows the keyword rank,
+      vector rank and RRF score of every result.</li>
+  <li><b>Re-indexing</b>: when the crawler stores a new version (or a page disappears), it queues <code>chunk-document</code> for
+      that page only. Its old chunks are set <code>active = false</code> in PostgreSQL and in Qdrant, so they are never retrieved
+      again; new chunks whose text hash is already in <code>embedding_cache</code> are not embedded again.</li>
+</ul>
+<h3>Cited answers, refusals, multi-source</h3>
+<ul>
+  <li>The 8 best chunks (at most 2 per page, so another page or site always gets a place) are numbered and given to the LLM with
+      the prompt <code>prompts/answer.txt</code>: answer only from the sources, cite <code>[n]</code> after each claim, otherwise say
+      “I don't know”.</li>
+  <li>After the answer, <b>citations to numbers that were not given are removed</b>; an answer left with no valid citation is replaced
+      by the refusal. Each citation returns the source URL, site, heading path and a <b>short snippet</b> (the sentence of that chunk
+      that shares most words with the claim).</li>
+  <li>Multi-source: every chunk is labelled with its website in the prompt; in the evaluation all 6 multi-source answers cite
+      both sites.</li>
+</ul>
+
+<h2>11. Models and cost</h2>
+<table>
+  <tr><th style="width:17%">Role</th><th style="width:22%">Chosen</th><th style="width:22%">Alternative</th><th>Why</th></tr>
+  <tr><td>Embeddings</td><td><b>nomic-embed-text</b> (Ollama, 768-d, 274 MB)</td><td>OpenAI <code>text-embedding-3-small</code></td><td>Free, offline, good retrieval quality for its size, fast enough on a laptop CPU (≈ 0.12 s per chunk). The hosted model would cost money and send the data out, with no measurable gain on 30 questions.</td></tr>
+  <tr><td>Answers + extraction</td><td><b>llama3.2:3b</b> (Ollama, temperature 0, JSON mode for extraction)</td><td><code>llama3.1:8b</code> (local) or a hosted model</td><td>Small and fast (≈ 3 s per answer). The 8B model is better at combining facts (the multi-hop failures) but several times slower on this machine. Weak spots are handled by checks: citation filtering, Zod validation, and the “written in the text” rule.</td></tr>
+  <tr><td>Vector store</td><td><b>Qdrant</b> (local)</td><td>pgvector</td><td>See section 10.</td></tr>
+</table>
+<p>All model calls go through <b>one file</b>, <code>src/models.js</code> (<code>embed(text)</code>, <code>chat(prompt)</code>); the
+model names are settings (<code>EMBED_MODEL</code>, <code>CHAT_MODEL</code>), so a model can be swapped without touching other code.
+Both caches are keyed by content hash <b>and model name</b>, so a new model is never served an old model's output.</p>
+<p><b>Total cost of indexing: $0.</b> Everything runs locally through Ollama; no API was paid for. The work done:
+7,975 chunk embeddings (both chunking settings, all versions; ≈ 2.7 million characters of chunk text, about 15 minutes),
+and the extraction of 939 pages (selector part: seconds; LLM part over 319 descriptions: about 10 minutes). Unchanged text is
+never sent twice: <code>embedding_cache</code> (vectors) and <code>extraction_cache</code> (LLM answers) are checked first.</p>
+
+<h2 class="page-break">12. Track 2 — Structured extraction (Part C)</h2>
+<h3>Schema</h3>
+<p>Migration <code>db/migrations/001_track2_tables.sql</code> (+ <code>002</code> aliases, <code>003</code> cache), run with
+<code>npm run migrate</code>; full description in <code>docs/track2-schema.md</code>.</p>
+<table>
+  <tr><th style="width:17%">Table</th><th style="width:33%">One row is…</th><th>Typed columns and keys</th></tr>
+  <tr><td><code>book</code></td><td>one real book, even if on 2 sites</td><td><code>title</code>; <code>UNIQUE (title_key, author_key)</code> = the identity rule</td></tr>
+  <tr><td><code>author</code></td><td>one real person</td><td><code>name</code>, <code>name_key UNIQUE</code>, <code>birth_year</code>, <code>death_year</code> SMALLINT (<code>CHECK death ≥ birth</code>), <code>aliases</code>, <code>alias_keys</code> TEXT[]</td></tr>
+  <tr><td><code>book_author</code></td><td>“this person wrote this book”, per page</td><td>FK book, FK author, + provenance</td></tr>
+  <tr><td><code>book_subject</code></td><td>a subject, category, <b>place</b> or <b>period</b> of a book, per page</td><td>FK book, <code>kind</code> CHECK (subject | category | place | period), <code>name</code>, + provenance</td></tr>
+  <tr><td><code>book_source</code></td><td>the book on one web page, with that page's own facts</td><td>FK book, FK documents (<code>UNIQUE</code>: one page = one book), <code>word_count</code> INT, <code>reading_ease</code> NUMERIC, <code>call_number</code>, <code>price</code> NUMERIC(8,2) ≥ 0, <code>currency</code> CHAR(3), <code>in_stock</code>, <code>rating</code> 1–5, <code>upc</code>, + provenance</td></tr>
+</table>
+<p><b>Provenance</b> on every link row: <code>document_id</code> + <code>version</code> (exact page version), <code>source_url</code>,
+<code>supporting_text</code> (the words that prove the fact, e.g. <i>“Austen, Jane, 1775-1817”</i>) and <code>method</code>
+(<code>selector</code> or <code>llm</code>).</p>
+
+<h3>Extraction</h3>
+<ul>
+  <li><b>Selector fields first, no LLM:</b> author names and years, subjects, category, word count, reading ease, call number, price,
+      stock, rating and UPC come from the fields the Phase 1 site rules already extracted (<code>src/extract.js</code>, job
+      <code>extract-document</code>).</li>
+  <li><b>The LLM only for facts inside free text:</b> where (<i>place</i>) and when (<i>period</i>) the story happens, from the
+      319 Standard Ebooks descriptions (job <code>extract-llm</code>, prompt <code>prompts/extract.txt</code>, Ollama JSON mode).
+      Every answer is validated with <b>Zod</b> (exact shape <code>{place, period}</code>, short strings or null) and every value
+      must be <b>written in the description</b>. Invalid answers are rejected and logged to <code>logs/llm-rejected.jsonl</code>:
+      <b>14 rejected</b> (e.g. place “Scotland” for “a young <i>Scottish</i> man” — a guess, not written), <b>159 facts saved</b>.</li>
+  <li><b>Updates:</b> before a page is read again, its rows from older versions are deleted; then books and authors that no page
+      supports any more are deleted. <code>npm run demo:update-facts</code> changes one page (new title, price, category) and shows the
+      old book record disappearing, then restores it.</li>
+</ul>
+
+<h3>Deduplication and the merge check</h3>
+<ul>
+  <li><b>Book:</b> same main title (lower case, accents and punctuation removed, subtitle after “:” or “, or” cut, leading
+      “The/A/An” dropped) <b>and</b> same last word of the first author's surname (“Van Dine, S. S.” and “S. S. Van Dine” → <i>dine</i>).</li>
+  <li><b>Author, rule 1:</b> same name key, names in any order (“Austen, Jane, 1775-1817” = “Jane Austen”), or a known alias.</li>
+  <li><b>Author, rule 2 (looser):</b> only for two names on the <b>same book</b>: same surname, and the remaining name words fit
+      (equal, or an initial: “M.” = “Mikhail”; titles such as “Mrs.” or “Baroness” ignored). The two rows are merged and the other
+      spelling is kept as an alias, so later pages find the same person by rule 1.</li>
+</ul>
+<p>Result: <b>939 pages → 773 books</b> (165 merged from two sites) and <b>327 authors</b> (13 merged by rule 2).
+<code>npm run merge-check</code> picks the 20 loosest merges (all 13 rule-2 authors, then the 7 books whose titles differ most
+between sites) and writes them with their proof to <code>eval/merge-check.md</code>; verdicts are in
+<code>eval/merge-verdicts.json</code>.</p>
+<table>
+  <tr><th style="width:44%">Merge check</th><th>Result</th></tr>
+  <tr><td>13 author merges by rule 2 (e.g. “Orczy, Emmuska Orczy, Baroness” + “Baroness Orczy”; “Artsybashev, M. (Mikhail)” + “Mikhail Artsybashev”)</td><td><b>13/13 correct</b></td></tr>
+  <tr><td>7 book merges with different titles (e.g. “The Italian: or, The Confessional of the Black Penitents” + “The Italian”)</td><td><b>7/7 correct</b></td></tr>
+  <tr><td><b>Total</b></td><td><b>20/20 correct (100%)</b></td></tr>
+</table>
+<p>The check also lists records that were <b>not</b> merged although their titles match. Four are right to stay apart (15 different
+“Short Fiction” collections; three Books to Scrape listings that show no author, so the identity cannot be confirmed). One is a
+<b>real miss</b>: <i>Tracks in the Snow</i> by “Godfrey R. Benson” (Standard Ebooks) and “Charnwood” (Online Books Page) — the same
+man after he became Lord Charnwood. A title name is not a spelling variant, so no name rule can catch it.</p>
+<p>Before this check, looking for missed merges found two real bugs, now fixed: surnames with particles (“Le Fanu”, “Dos Passos”,
+“De la Mare”) split 7 books into two records, and 13 authors written with initials or titles existed twice. The same review found
+that descriptions where the LLM found nothing were sent to it again on every re-run; the LLM answer is now cached by content hash
+(<code>extraction_cache</code>).</p>
+
+<h2 class="page-break">13. Evaluation (Part B)</h2>
+<p>30 questions in <code>eval/questions.json</code>, each with the expected answer, the key facts an answer must contain, and the
+source URL(s); every question was checked against the stored pages (<code>npm run eval:check</code>). <code>npm run eval</code>
+sends them to the API (<code>POST /ask</code>, logged in as a viewer) and reports per category. Answers are graded by rules (every
+key fact present; refusal for unanswerable questions), not by an LLM judge, and <b>all 30 answers were also checked by hand</b>.</p>
+<table>
+  <tr><th>Category</th><th>Questions</th><th>Recall@5</th><th>Correct (rules)</th><th>Correct (by hand)</th></tr>
+  <tr><td>Single fact</td><td>10</td><td>100%</td><td>10/10</td><td>10/10</td></tr>
+  <tr><td>Multi-source</td><td>6</td><td>100%</td><td>6/6</td><td>5/6</td></tr>
+  <tr><td>Multi-hop</td><td>8</td><td>100%</td><td>7/8</td><td>5/8</td></tr>
+  <tr><td>Listing</td><td>2</td><td>100%</td><td>1/2</td><td>1/2</td></tr>
+  <tr><td>Unanswerable (refused)</td><td>4</td><td>–</td><td>3/4</td><td>3/4</td></tr>
+  <tr><td><b>All</b></td><td><b>30</b></td><td><b>100%</b></td><td><b>27/30 (90%)</b></td><td><b>24/30 (80%)</b></td></tr>
+</table>
+<p>Section chunking; the merged setting gives the same per-category numbers (section 10). No answerable question was wrongly
+refused (0/26). The hand check agreed with the rules on 27/30 answers; the rules were too generous three times (an extra wrong
+claim about the second site, half of a two-part answer, a fact taken from a different book's record) and never too strict.</p>
+<h3>Failures</h3>
+<ul>
+  <li><b>Multi-hop (H02):</b> “Standard Ebooks has a book in which two young lovers are threatened by a scheming monk. What is its call
+      number on The Online Books Page?” Both pages were retrieved, but the 3B model took the call number from the wrong source.</li>
+  <li><b>Listing (L01):</b> “List the books by Agatha Christie on The Online Books Page.” A listing needs every matching page, but only 8
+      chunks reach the model and Standard Ebooks' 7 Christie books compete for them; the answer mixed the sites.
+      This is exactly what the Track 2 tables answer reliably: <code>/entities/books?author=christie&amp;site=onlinebooks</code>.</li>
+  <li><b>Unanswerable (U03):</b> “How many pages does Walden have on Standard Ebooks?” The model gave the word count (a close but different
+      fact) instead of refusing.</li>
+</ul>
+
+<h2>14. API and UI</h2>
+<table>
+  <tr><th style="width:34%">Endpoint (viewer login)</th><th>Purpose</th></tr>
+  <tr><td><code>GET /search/hybrid?q=&amp;site=&amp;mode=</code></td><td>Keyword + vector results with keyword rank, vector rank and RRF score</td></tr>
+  <tr><td><code>POST /ask</code></td><td>Question in; answer with numbered citations (URL, site, heading path, snippet), or a refusal</td></tr>
+  <tr><td><code>GET /entities/:type</code></td><td><code>books</code>, <code>authors</code>, <code>subjects</code>: filters (title, author or alias, subject / place / period, site, “on 2+ sites”, word count, price, rating, birth year, number of books), sort (<code>-</code> = descending) and pages</td></tr>
+  <tr><td><code>GET /entities/:type/:id</code></td><td>One record with its related records; every fact with page id, version, URL, supporting text and method</td></tr>
+</table>
+<p>The UI adds two screens to the Phase 1 Reading Room. <b>Ask</b>: question box with a site filter; the answer's <code>[n]</code>
+markers open the source page, and the source list shows each quoted snippet with links to the source and to the cleaned page.
+Refusals are shown as “Not in our books”. <b>Records</b> (the entity browser): tabs for books, authors and subjects, filter form,
+click a column title to sort, pagination; each record page shows related records (a book's authors and subjects, an author's books
+and all the ways the pages write the name) and the source links that prove every fact. Prompt templates are in
+<code>prompts/</code>; the database dump is <code>db/dump/scraper.dump</code> (<code>npm run db:dump</code>).</p>
+
+<h3>Limits</h3>
+<p>The small local model is the main limit: multi-hop and listing questions fail when facts must be combined or collected from
+many pages. Two improvements follow directly from this work: answer listing and lookup questions from the Track 2 tables, and
+use a larger model for the final answer only. Entity resolution misses people known by a title name (one case in the merge check).</p>
 
 </body>
 </html>

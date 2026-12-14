@@ -766,3 +766,44 @@ Also fixed: "← Back" on a book page always went to the Catalog (a variable cal
 💬 **For my report/video:** "The Ask page shows the answer with numbered citations that open the source pages, and refuses when
 the sources don't contain the answer. The Records room is the Track 2 entity browser: filter, sort and page through books,
 authors and subjects; every record shows its related records and the source links that prove each fact."
+
+## 15. Hand-in: the report, the database copy, the video plan
+
+🎯 **WHAT:** Everything the assignment wants handed in, besides the code:
+1. **Report**: the Phase 1 report got a **Phase 2 part** (sections 8–14), with 2 new pictures:
+   the architecture, and the journey "from a web page to a cited answer" (sequence diagram).
+2. **Database copy** (*dump*): one file, `db/dump/scraper.dump` (36 MB), made with `npm run db:dump`.
+3. **Video plan**: `docs/video-plan.md`, a 10-minute script with the questions to ask.
+
+❓ **WHY:** The PDF's list of deliverables: *"updated repository, eval/questions.json with results, ontology or schema
+document, prompt templates in the repository, a database dump, the report and the video link."*
+
+📚 **WHAT THE REPORT SAYS (the 5 required parts):**
+| Required | Report section | In one line |
+|---|---|---|
+| Architecture + sequence diagram | 9 | Figures 3 and 4: crawler and API only add jobs; the worker does all AI work |
+| Chunking + comparison | 10 | "section" vs "merged": same correctness (27/30), section ranks the right page 1st more often |
+| Models, one alternative each, cost | 11 | nomic-embed-text (vs OpenAI), llama3.2:3b (vs llama3.1:8b), Qdrant (vs pgvector); **$0** |
+| Schema + merge check | 12 | 5 tables, provenance on every fact, **20/20 merges correct**, 1 real miss explained |
+| Evaluation per category | 13 | Recall@5 100%, 27/30 by rules, 24/30 by hand, 3 failures explained |
+
+**The database copy leaves out 2 things on purpose:** the **passwords** (users table data: must not be on GitHub;
+`npm run db:setup` makes the accounts again) and the **job queue history** (pg-boss rebuilds it).
+I tested it: restored into a new empty database → 942 documents, 4,857 pieces, 7,975 fingerprints, 773 books, 327 authors.
+**Fixed while testing:** after a restore, Qdrant is empty but every piece says "done", so `npm run embed-all` did nothing.
+Now it notices that Qdrant is empty and stores all pieces again **from the notebook** (no AI needed).
+
+📁 **FILES:**
+- `docs/report.html` (changed): sections 8–14. `docs/report.pdf`: printed with Edge (PDFs are not in git; hand it in yourself).
+- `scripts/db-dump.js` (new) + `db/dump/scraper.dump` (new): `npm run db:dump`.
+- `scripts/embed-all.js` (changed): refills an empty Qdrant.
+- `docs/video-plan.md` (new): what to start, what to show, what to say, minute by minute.
+- `README.md` (changed): a "Phase 2 deliverables" table and how to restore the dump.
+
+✅ **HOW TO CHECK:**
+- Open `docs/report.pdf` → after the Phase 1 sections, a new title "Web Scraper — Phase 2" (15 pages in total).
+- `npm.cmd run db:dump` → `Written db\dump\scraper.dump (36.1 MB)`.
+- Read `docs/video-plan.md`, then record. Put the video link in the README.
+
+💬 **For my report/video:** "Everything is in the repository: code, migrations and schema document, prompt templates,
+the 30 questions with results, the merge check, a database dump, the report, and the video."
