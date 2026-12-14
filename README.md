@@ -23,7 +23,7 @@ Theme: **book catalogs**. The three sites share titles and authors, so Phase 2 c
 | Merge check (20 merges) | [eval/merge-check.md](eval/merge-check.md) |
 | Prompt templates | [prompts/answer.txt](prompts/answer.txt), [prompts/extract.txt](prompts/extract.txt) |
 | Database dump | [db/dump/scraper.dump](db/dump/scraper.dump) (see *Database dump* below) |
-| Video plan / link | [docs/video-plan.md](docs/video-plan.md) · video: *link to be added* |
+| Video | *link to be added* |
 
 ---
 

@@ -3,3 +3,7 @@ node_modules/
 .vscode/
 *.pdf
 logs/
+
+# Personal notes (kept on this laptop only)
+LEARNING.md
+docs/video-plan.md
