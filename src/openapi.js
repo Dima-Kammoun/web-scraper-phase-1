@@ -78,6 +78,155 @@ const list = (itemSchema) => ({
   },
 });
 
+
+// ---------- Track 2 entities ----------
+const sortParam = (names, fallback) =>
+  query('sort', `Sort by: ${names.join(', ')}. Put "-" in front for high to low (e.g. -${names[1]}).`, { type: 'string', default: fallback });
+const kindParam = (text) => query('kind', text, { type: 'string', enum: ['subject', 'category', 'place', 'period'] });
+const entitySite = query('site', 'Only records found on this site', { type: 'string', enum: ['standardebooks', 'onlinebooks', 'books'] });
+const Proof = {
+  type: 'object',
+  description: 'Where the fact comes from (provenance)',
+  properties: {
+    documentId: { type: 'integer' },
+    version: { type: 'integer' },
+    sourceUrl: { type: 'string' },
+    supportingText: { type: 'string', example: 'Austen, Jane, 1775-1817' },
+    method: { type: 'string', enum: ['selector', 'llm'] },
+  },
+};
+const entityList = (item) => ({
+  type: 'object',
+  properties: {
+    type: { type: 'string' },
+    filters: { type: 'object', description: 'The filters that were used' },
+    sort: { type: 'string' },
+    page: { type: 'integer' },
+    pageSize: { type: 'integer' },
+    total: { type: 'integer' },
+    pages: { type: 'integer' },
+    items: { type: 'array', items: item },
+  },
+});
+const ref = { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' } } };
+
+const entityPaths = {
+  '/entities/books': {
+    get: {
+      tags: ['Entities'],
+      summary: 'List books (one record per real book, merged across sites)',
+      ...viewerOnly,
+      parameters: [
+        query('q', 'Words in the title', { type: 'string' }),
+        query('author', 'Words in an author name (other spellings count too)', { type: 'string' }),
+        query('authorId', 'Only books by this author id', { type: 'integer' }),
+        query('subject', 'Words in a subject, category, place or period', { type: 'string' }),
+        kindParam('Only this kind of subject (with "subject": search only there)'),
+        entitySite,
+        query('multiSite', 'true = only books found on 2+ sites', { type: 'boolean' }),
+        query('minPrice', 'Books to Scrape price, at least', { type: 'number' }),
+        query('maxPrice', 'Books to Scrape price, at most', { type: 'number' }),
+        query('minRating', 'Books to Scrape stars, at least (1-5)', { type: 'integer', minimum: 1, maximum: 5 }),
+        query('minWords', 'Standard Ebooks word count, at least', { type: 'integer' }),
+        query('maxWords', 'Standard Ebooks word count, at most', { type: 'integer' }),
+        sortParam(['title', 'words', 'price', 'rating', 'sources', 'id'], 'title'),
+        ...paging,
+      ],
+      responses: {
+        200: json(
+          entityList({
+            type: 'object',
+            properties: {
+              id: { type: 'integer' }, title: { type: 'string' }, authors: { type: 'array', items: ref },
+              sites: { type: 'array', items: { type: 'string' } }, sourceCount: { type: 'integer' },
+              wordCount: { type: 'integer', nullable: true }, price: { type: 'number', nullable: true }, currency: { type: 'string', nullable: true },
+              rating: { type: 'integer', nullable: true }, setting: { type: 'array', items: { type: 'string' }, description: 'Places and periods read by the AI' },
+            },
+          })
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/entities/authors': {
+    get: {
+      tags: ['Entities'],
+      summary: 'List authors (one record per person, other spellings kept as aliases)',
+      ...viewerOnly,
+      parameters: [
+        query('q', 'Words in the name or an alias', { type: 'string' }),
+        entitySite,
+        query('bornAfter', 'Born in this year or later', { type: 'integer' }),
+        query('bornBefore', 'Born in this year or earlier', { type: 'integer' }),
+        query('minBooks', 'At least this many books', { type: 'integer' }),
+        sortParam(['name', 'born', 'died', 'books', 'id'], 'name'),
+        ...paging,
+      ],
+      responses: {
+        200: json(
+          entityList({
+            type: 'object',
+            properties: {
+              id: { type: 'integer' }, name: { type: 'string' }, birthYear: { type: 'integer', nullable: true }, deathYear: { type: 'integer', nullable: true },
+              aliases: { type: 'array', items: { type: 'string' } }, bookCount: { type: 'integer' }, sites: { type: 'array', items: { type: 'string' } },
+            },
+          })
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/entities/subjects': {
+    get: {
+      tags: ['Entities'],
+      summary: 'List subjects, categories, places and periods, with how many books have them',
+      ...viewerOnly,
+      parameters: [
+        query('q', 'Words in the name', { type: 'string' }),
+        kindParam('Only this kind'),
+        entitySite,
+        query('minBooks', 'At least this many books', { type: 'integer' }),
+        sortParam(['name', 'books', 'kind'], '-books'),
+        ...paging,
+      ],
+      responses: {
+        200: json(
+          entityList({
+            type: 'object',
+            properties: {
+              id: { type: 'integer' }, kind: { type: 'string' }, name: { type: 'string' }, bookCount: { type: 'integer' },
+              sites: { type: 'array', items: { type: 'string' } }, readByAi: { type: 'boolean' },
+            },
+          })
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/entities/{type}/{id}': {
+    get: {
+      tags: ['Entities'],
+      summary: 'One record with its related records and source links',
+      description:
+        'books: authors, subjects and every source page with its typed facts. authors: other spellings and books. subjects: the books that have it. ' +
+        'Every related record carries its proof: page id, version, URL, supporting text, and method (selector or llm).',
+      ...viewerOnly,
+      parameters: [{ name: 'type', in: 'path', required: true, schema: { type: 'string', enum: ['books', 'authors', 'subjects'] }, example: 'books' }, id()],
+      responses: {
+        200: json({
+          type: 'object',
+          properties: {
+            type: { type: 'string' }, id: { type: 'integer' },
+            authors: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, sources: { type: 'array', items: Proof } } } },
+            sources: { type: 'array', items: { type: 'object' }, description: 'books only: one entry per page, with its facts' },
+          },
+        }),
+        ...errors,
+      },
+    },
+  },
+};
+
 module.exports = {
   openapi: '3.0.3',
   info: {
@@ -98,6 +247,7 @@ module.exports = {
     { name: 'Crawls' },
     { name: 'Documents' },
     { name: 'Search' },
+    { name: 'Entities', description: 'Track 2: clean records (books, authors, subjects) extracted from the pages, with their sources' },
     { name: 'Admin' },
   ],
   paths: {
@@ -419,6 +569,7 @@ module.exports = {
         },
       },
     },
+    ...entityPaths,
     '/failed': {
       get: {
         tags: ['Admin'],

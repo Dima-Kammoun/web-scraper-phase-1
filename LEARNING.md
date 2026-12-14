@@ -663,3 +663,72 @@ Rejected answers go to `logs/llm-rejected.jsonl` and are never saved.
 💬 **For my report/video:** "Facts are read from the page's fixed spots first; the local AI is only used for where and
 when the story happens, and its JSON answer is checked with Zod and against the description, so invented values are
 rejected and logged. Every row keeps its source page, version and proof, and facts from an old page version are removed."
+
+## 12. One book = one record: merging, and checking 20 merges by hand
+
+🎯 **WHAT:** Make sure the same book or author found on several pages is saved **once**, and check 20 merges by hand.
+
+❓ **WHY:** The assignment asks for it ("hand-check 20 merges"). And looking for mistakes found **2 kinds of missed merges**:
+- Surnames with a small word in front: Online Books writes "**Van Dine**, S. S.", Standard Ebooks "S. S. Van **Dine**" → the book was saved **twice**.
+- First names written differently: "**M.** Artsybashev" and "**Mikhail** Artsybashev" → the author was saved **twice**.
+
+📚 **EXAMPLE — the rules:**
+- **Book:** same main title + same **last word** of the author's surname ("Van Dine" → "dine"). *Walden* = *Walden: or, Life in the Woods*.
+- **Author, rule 1:** same name, in any order ("Austen, Jane" = "Jane Austen"), or a spelling we already know (alias).
+- **Author, rule 2 (looser):** only for two names on the **same book**: same surname, and the first names **fit**:
+  "M." fits "Mikhail", "Mrs." and "Baroness" are ignored. "Jacob Grimm" ≠ "Wilhelm Grimm" ("Jacob" does not fit "Wilhelm").
+  The two rows become one; the other spelling is kept in `aliases`, so the next page that writes it that way finds the same person.
+
+**Also fixed — the AI cache:** a description where the AI found nothing was sent to the AI **again** on every re-run.
+Now the AI's answer is saved in `extraction_cache` (key = fingerprint of prompt + description). Same text → AI is never asked twice.
+
+**Result:** 773 books (was 780: 7 duplicates merged), 327 authors (was 340: 13 merged), 165 books on 2+ sites (was 158).
+**Hand check: 20 of 20 merges correct.** 1 real miss found: *Tracks in the Snow* — "Benson" on one site, "Charnwood" on the other
+(Godfrey Benson became Lord Charnwood: a title name, no spelling rule can catch it).
+
+📁 **FILES:**
+- `src/extract.js` (changed): `lastKey` for the book key, and `looseSameAuthor` (rule 2).
+- `src/entityStore.js` (changed): rule 1 checks aliases too, rule 2 merges two author rows (`mergeAuthors`); AI facts move with the page.
+- `db/migrations/002_author_aliases.sql` (new): `aliases` and `alias_keys` columns on `author` (still 5 tables).
+- `db/migrations/003_extraction_cache.sql` (new) + `src/jobs.js` (changed): the AI answer cache.
+- `scripts/merge-check.js` (new): `npm run merge-check` picks 20 merges (loosest first) → `eval/merge-check.md`.
+- `eval/merge-verdicts.json` (new): my hand verdicts + a note for each, kept when the script runs again.
+- `docs/track2-schema.md` (changed): identity rules + cache. `test/extract.test.js`: 2 new tests (79 in total).
+
+✅ **HOW TO CHECK:**
+- `npm.cmd run merge-check` → `Hand verdicts: 20 correct of 20 checked. Possible missed merges: 5.` Open `eval/merge-check.md`.
+- `npm.cmd run entities -- "Sanine"` → **1** author *M. Artsybashev*, with both spellings as proof.
+
+💬 **For my report/video:** "The same entity on several pages becomes one record. Books match on main title + surname; authors
+match on their normalized name, or — a looser rule only inside the same book — on surname plus compatible first names, keeping
+the other spellings as aliases. I hand-checked the 20 loosest merges: 20 were correct; I also list possible missed merges,
+with one real miss (an author known by a peer title)."
+
+## 13. Open the clean tables to the outside: GET /entities
+
+🎯 **WHAT:** 2 web addresses that give the clean records to the website (and to anyone with a login):
+- `GET /entities/books` (or `authors`, `subjects`) → a **list**, with **filters**, **sorting** and **pages**.
+- `GET /entities/books/31` → **one record** with everything related to it, and **where each fact comes from**.
+
+❓ **WHY:** The assignment asks for exactly these 2 addresses (Track 2). The facts were in the database, but only code could see them.
+The entity browser screens (step 14) will read from here. Same login as the rest: no token → 401.
+
+📚 **EXAMPLES:**
+- `/entities/books?multiSite=true&sort=-words` → the 165 books found on 2+ sites, longest first (*Pelle the Conqueror*, 425,713 words).
+- `/entities/books?site=books&minRating=5&maxPrice=20&sort=price` → 10 five-star shop books under £20, cheapest first.
+- `/entities/books?subject=Regency&kind=period` → *Pride and Prejudice* (period read by the AI).
+- `/entities/authors?q=Mikhail` → *M. Artsybashev*, found through his other spelling (alias).
+- `/entities/books/45` → *Sanine*: 1 author with 2 proofs (one per site), each with page link, version and the exact words.
+- Mistakes get a clear answer: `?sort=colour` → 400 "Sorts for books: title, words, price…"; `/entities/dragons` → 404.
+
+📁 **FILES:**
+- `src/entities.js` (new): `parseListQuery` (checks filters, no database), the 3 list queries, the 3 detail queries.
+  User text never goes into SQL directly: every value is a `$1, $2…` placeholder.
+- `src/api.js` (changed): the 2 routes. `src/openapi.js` (changed): the Swagger pages, one per type, every filter is a box.
+- `test/entities.test.js` (new): 4 tests (83 in total). `README.md`: API table.
+
+✅ **HOW TO CHECK:** `npm.cmd start`, open http://localhost:3000/docs, log in (Authorize), open **Entities** → `GET /entities/books`,
+type `artsybashev` in **author**, Execute → 1 book, *Sanine*.
+
+💬 **For my report/video:** "GET /entities/:type gives filtered, sorted, paginated lists of books, authors and subjects;
+GET /entities/:type/:id gives one record with its related records, and every fact carries its source URL, page version and supporting text."

@@ -68,6 +68,7 @@ npm run worker         # (own window) does the extraction jobs
 npm run extract-all    # queues one "extract-document" job per page of the 3 book sites
 npm run entities       # counts + one book with all its facts and proof (default: "Pride and Prejudice")
 npm run demo:update-facts   # shows that facts from an old page version are removed
+npm run merge-check    # picks 20 merges (loosest first) -> eval/merge-check.md with the hand verdicts
 ```
 
 How the tables are filled:
@@ -78,7 +79,10 @@ How the tables are filled:
    mode; the answer is validated with **Zod** and each value must appear in the description. Invalid answers are
    logged to `logs/llm-rejected.jsonl` and never saved.
 3. **Deduplication**: "Austen, Jane, 1775-1817" and "Jane Austen" get the same key (`austen jane`), so one author row;
-   the same title + author surname gives one book row ([src/entityStore.js](src/entityStore.js)).
+   the same main title + last word of the author surname gives one book row ([src/entityStore.js](src/entityStore.js)).
+   A looser rule, only inside the same book, merges "M. Artsybashev" and "Mikhail Artsybashev" and keeps the other
+   spelling as an alias. **Hand check: 20 of 20 merges correct** ([eval/merge-check.md](eval/merge-check.md)).
+   AI answers are cached by content hash (`extraction_cache`), so an unchanged description is never sent twice.
 4. **Provenance** on every fact row: source URL, document id + version, supporting text, method (`selector`/`llm`).
 5. **Updates**: when the crawler stores a new page version, `chunk-document` also queues `extract-document`; that
    page's rows from older versions are deleted, then books/authors no page supports any more are deleted.
@@ -155,6 +159,10 @@ then send `Authorization: Bearer <token>`. Try it all from <http://localhost:300
 | `GET /documents/:id/versions` | viewer | version history with change summaries |
 | `GET /search?q=&site=` | viewer | full-text search (PostgreSQL `tsvector` + GIN index) with highlighted snippets |
 | `GET /sites` | viewer | the three sites and their document counts |
+| `GET /search/hybrid?q=&site=&mode=` | viewer | Phase 2: keyword + vector search mixed with RRF, with scores |
+| `POST /ask` | viewer | Phase 2: question in, answer with numbered citations (URL + snippet) out |
+| `GET /entities/:type` | viewer | Track 2: `books`, `authors`, `subjects` with filters (e.g. `author`, `site`, `multiSite`, `minPrice`, `kind`), `sort` (`-` = high to low) and `page`/`pageSize` |
+| `GET /entities/:type/:id` | viewer | Track 2: one record with its related records and every source link + supporting text |
 | `GET /failed`, `POST /failed/:id/retry` | admin | failed URLs, and retry one |
 | `GET /health` | public | database status, running crawl, queue length, active workers |
 

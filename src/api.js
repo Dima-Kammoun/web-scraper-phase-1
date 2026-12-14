@@ -11,6 +11,7 @@ const { SITES, DEFAULT_SITES } = require('./sites');
 const openapi = require('./openapi');
 const { hybridSearch } = require('./hybridSearch');
 const { ask } = require('./ask');
+const { listEntities, getEntity } = require('./entities');
 
 const viewer = requireRole('viewer'); // viewers AND admins may pass
 const admin = requireRole('admin'); // only admins may pass
@@ -346,6 +347,20 @@ function createApp() {
   });
 
   // ----- failed URLs -----
+
+  // Track 2: the clean records (books, authors, subjects) with filters, sorting and pages.
+  //   GET /entities/books?author=austen&site=onlinebooks&sort=-words&page=1
+  app.get('/entities/:type', viewer, async (req, res) => {
+    res.json(await listEntities(req.params.type, req.query));
+  });
+
+  // One record with its related records and the pages each fact was read from.
+  app.get('/entities/:type/:id', viewer, async (req, res) => {
+    const id = intParam(req.params.id, 'id');
+    const record = await getEntity(req.params.type, id);
+    if (!record) throw httpError(404, `No ${req.params.type.replace(/s$/, '')} with id ${id}`);
+    res.json(record);
+  });
 
   app.get('/failed', admin, async (req, res) => {
     const { page, pageSize, offset } = paging(req.query);
