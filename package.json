@@ -23,6 +23,7 @@
     "pieces": "node scripts/show-pieces.js",
     "extract-all": "node scripts/extract-all.js",
     "entities": "node scripts/show-entities.js",
+    "merge-check": "node scripts/merge-check.js",
     "demo:update-facts": "node scripts/demo-update-facts.js",
     "eval": "node eval/run.js",
     "eval:check": "node eval/check-questions.js",

@@ -4,16 +4,40 @@
 //
 // Merging: a book or author that already exists (same key) is reused, never added twice:
 //   "Austen, Jane, 1775-1817" (Online Books) and "Jane Austen" (Standard Ebooks) -> 1 author row.
+//   Rule 1: same name key. Rule 2 (looser, only for authors of the SAME book): see looseSameAuthor
+//   in src/extract.js ("M. Artsybashev" = "Mikhail Artsybashev"). Each page keeps the name exactly
+//   as it wrote it in book_author.supporting_text, so the other spellings are never lost.
 // Updates: before saving, this page's rows from OLDER versions are deleted. Then any book or author
 // that no page supports any more is deleted too. So facts only an old page version said disappear.
 const pool = require('./db');
-const { extractFacts } = require('./extract');
+const { extractFacts, looseSameAuthor } = require('./extract');
 
 // Deletes books with no page left, and authors with no book left.
 async function removeOrphans(db) {
   const books = await db.query(`DELETE FROM book b WHERE NOT EXISTS (SELECT 1 FROM book_source s WHERE s.book_id = b.id)`);
   const authors = await db.query(`DELETE FROM author a WHERE NOT EXISTS (SELECT 1 FROM book_author ba WHERE ba.author_id = a.id)`);
   return { books: books.rowCount, authors: authors.rowCount };
+}
+
+// Two author rows are one person: every link moves to "keep", the other row's name becomes an alias.
+async function mergeAuthors(db, dropId, keepId) {
+  if (dropId === keepId) return;
+  await db.query(
+    `DELETE FROM book_author d WHERE d.author_id = $1 AND EXISTS
+       (SELECT 1 FROM book_author k WHERE k.author_id = $2 AND k.book_id = d.book_id AND k.document_id = d.document_id)`,
+    [dropId, keepId]
+  );
+  await db.query(`UPDATE book_author SET author_id = $2 WHERE author_id = $1`, [dropId, keepId]);
+  await db.query(
+    `UPDATE author k SET
+       aliases    = ARRAY(SELECT DISTINCT unnest(k.aliases || d.aliases || d.name)),
+       alias_keys = ARRAY(SELECT DISTINCT unnest(k.alias_keys || d.alias_keys || d.name_key)),
+       birth_year = COALESCE(k.birth_year, d.birth_year),
+       death_year = COALESCE(k.death_year, d.death_year)
+     FROM author d WHERE k.id = $2 AND d.id = $1`,
+    [dropId, keepId]
+  );
+  await db.query(`DELETE FROM author WHERE id = $1`, [dropId]);
 }
 
 async function inTransaction(fn) {
@@ -75,22 +99,54 @@ async function saveFacts(documentId) {
       [book.id, ...prov, doc.site, doc.title, s.wordCount, s.readingEase, s.callNumber, s.price, s.currency, s.inStock, s.rating, s.upc, s.supportingText]
     );
 
-    // 4. Authors: reused if the same name key exists; missing birth/death years are filled in.
+    // The AI facts of this page version move with the page if its book record changed.
+    await db.query(`UPDATE book_subject SET book_id = $1 WHERE document_id = $2 AND method = 'llm' AND book_id <> $1`, [book.id, doc.id]);
+
+    // 4. Authors. Rule 1: same name key, or a spelling already known as an alias.
+    //    Rule 2 (looser): an author of this SAME book from another page fits (looseSameAuthor).
+    //    If both rules find a different row, the two rows are one person: they are merged.
+    const bookAuthors = (
+      await db.query(
+        `SELECT DISTINCT a.id, a.name_key FROM author a JOIN book_author ba ON ba.author_id = a.id
+         WHERE ba.book_id = $1 AND ba.document_id <> $2`,
+        [book.id, doc.id]
+      )
+    ).rows;
     for (const a of facts.authors) {
       const {
-        rows: [author],
+        rows: [known],
       } = await db.query(
-        `INSERT INTO author (name, name_key, birth_year, death_year) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (name_key) DO UPDATE SET
-           birth_year = COALESCE(author.birth_year, EXCLUDED.birth_year),
-           death_year = COALESCE(author.death_year, EXCLUDED.death_year)
-         RETURNING id`,
-        [a.name, a.nameKey, a.birthYear, a.deathYear]
+        `SELECT id FROM author WHERE name_key = $1 OR $1 = ANY(alias_keys) ORDER BY (name_key = $1) DESC, id LIMIT 1`,
+        [a.nameKey]
+      );
+      const loose = bookAuthors.find((x) => x.id !== known?.id && x.name_key !== a.nameKey && looseSameAuthor(a, x.name_key));
+      let authorId;
+      if (loose) {
+        authorId = loose.id;
+        if (known) await mergeAuthors(db, known.id, loose.id);
+        await db.query(
+          `UPDATE author SET aliases = ARRAY(SELECT DISTINCT unnest(aliases || $2::text)),
+                             alias_keys = ARRAY(SELECT DISTINCT unnest(alias_keys || $3::text))
+           WHERE id = $1 AND name_key <> $3`,
+          [authorId, a.name, a.nameKey]
+        );
+      } else if (known) {
+        authorId = known.id;
+      } else {
+        authorId = (
+          await db.query(`INSERT INTO author (name, name_key) VALUES ($1, $2)
+             ON CONFLICT (name_key) DO UPDATE SET name = author.name RETURNING id`, [a.name, a.nameKey])
+        ).rows[0].id;
+      }
+      // Missing birth/death years are filled in from this page.
+      await db.query(
+        `UPDATE author SET birth_year = COALESCE(birth_year, $2), death_year = COALESCE(death_year, $3) WHERE id = $1`,
+        [authorId, a.birthYear, a.deathYear]
       );
       await db.query(
         `INSERT INTO book_author (book_id, author_id, document_id, version, source_url, supporting_text, method)
          VALUES ($1, $2, $3, $4, $5, $6, 'selector') ON CONFLICT DO NOTHING`,
-        [book.id, author.id, ...prov, a.supportingText]
+        [book.id, authorId, ...prov, a.supportingText]
       );
     }
 

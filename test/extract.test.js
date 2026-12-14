@@ -1,7 +1,7 @@
 // Tests for the fixed-spot fact reader (src/extract.js). No database or AI needed.
 const test = require('node:test');
 const assert = require('node:assert');
-const { extractFacts, parseAuthor } = require('../src/extract');
+const { extractFacts, parseAuthor, looseSameAuthor } = require('../src/extract');
 
 test('"Austen, Jane, 1775-1817" and "Jane Austen" become the same author', () => {
   const a = parseAuthor('Austen, Jane, 1775-1817');
@@ -44,4 +44,30 @@ test('two authors on one page, and Books to Scrape facts are typed', () => {
 
 test('pages from sites without rules are skipped', () => {
   assert.strictEqual(extractFacts({ site: 'demo', title: 'The Time Machine', fields: {} }), null);
+});
+
+test('a surname with "Van" or "Le" still gives the same book key on both sites', () => {
+  const se = extractFacts({ site: 'standardebooks', title: 'The Benson Murder Case', fields: { author: 'S. S. Van Dine' } });
+  const obp = extractFacts({ site: 'onlinebooks', title: 'The Benson Murder Case', fields: { author: 'Van Dine, S. S., 1888-1939' } });
+  assert.strictEqual(se.book.authorKey, 'dine');
+  assert.deepStrictEqual(obp.book, se.book);
+});
+
+test('rule 2: first names that fit are the same person, different first names are not', () => {
+  const same = [
+    ['M. Artsybashev', 'artsybashev mikhail'],
+    ['Baroness Orczy', 'orczy emmuska orczy'],
+    ['Mrs. Oliphant', 'oliphant margaret'],
+    ['P.-J. Proudhon', 'proudhon pierre joseph'],
+    ['Matthew Henson', 'henson matthew alexander'],
+    ['S. S. Van Dine', 'van dine s s'],
+  ];
+  for (const [raw, other] of same) assert.ok(looseSameAuthor(parseAuthor(raw), other), `${raw} = ${other}`);
+  const different = [
+    ['Jacob Grimm', 'grimm wilhelm'],
+    ['Henry James', 'james william'],
+    ['Godfrey R. Benson', 'benson stella'],
+    ['Jane Austen', 'wilde oscar'],
+  ];
+  for (const [raw, other] of different) assert.ok(!looseSameAuthor(parseAuthor(raw), other), `${raw} != ${other}`);
 });

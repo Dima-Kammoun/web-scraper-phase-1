@@ -53,9 +53,36 @@ function parseAuthor(raw) {
     name: given ? `${given} ${family}` : family,
     nameKey,
     familyKey: simplify(family),
+    lastKey: simplify(family).split(' ').pop(), // "Van Dine" -> "dine", "Le Fanu" -> "fanu"
     ...years,
     supportingText: String(raw).trim(),
   };
+}
+
+// Rule 2 (looser), used ONLY for two names found on the SAME book (see src/entityStore.js):
+// same last name, and the other name words fit together. A word fits a word if it is equal, or if
+// one is the first letter of the other ("m" fits "mikhail"). Titles like "Mrs." or "Baroness" are ignored.
+//   "M. Artsybashev" + "Mikhail Artsybashev"       -> same person
+//   "Baroness Orczy" + "Orczy, Emmuska Orczy"     -> same person (no first name on one side)
+//   "Jacob Grimm"    + "Wilhelm Grimm"            -> NOT the same ("jacob" does not fit "wilhelm")
+const NAME_TITLES = new Set(['mr', 'mrs', 'miss', 'ms', 'dr', 'prof', 'baroness', 'baron', 'count', 'countess', 'sir', 'lady', 'lord', 'dame', 'rev']);
+const wordsFit = (x, y) => x === y || (x.length === 1 && y.startsWith(x)) || (y.length === 1 && x.startsWith(y));
+
+function looseSameAuthor(author, otherNameKey) {
+  const other = String(otherNameKey).split(' ').filter((w) => w && !NAME_TITLES.has(w));
+  const at = other.indexOf(author.lastKey);
+  if (!author.lastKey || at === -1) return false;
+  other.splice(at, 1);
+  const mine = author.nameKey.split(' ').filter((w) => w && !NAME_TITLES.has(w));
+  mine.splice(mine.indexOf(author.lastKey), 1);
+  const [short, long] = mine.length <= other.length ? [mine, other] : [other, mine];
+  const left = [...long];
+  for (const w of short) {
+    const i = left.findIndex((x) => wordsFit(w, x));
+    if (i === -1) return false;
+    left.splice(i, 1);
+  }
+  return true;
 }
 
 const splitAuthors = (text) => String(text || '').split(/\s*;\s*/).filter(Boolean);
@@ -101,7 +128,7 @@ function extractFacts(doc) {
   source.supportingText = [`title: ${doc.title}`, ...proof].join('; ');
 
   return {
-    book: { title: doc.title, titleKey: normalizeTitle(doc.title), authorKey: authors[0]?.familyKey || '' },
+    book: { title: doc.title, titleKey: normalizeTitle(doc.title), authorKey: authors[0]?.lastKey || '' },
     authors,
     subjects,
     source,
@@ -109,4 +136,4 @@ function extractFacts(doc) {
   };
 }
 
-module.exports = { extractFacts, parseAuthor, parseYears, SITES };
+module.exports = { looseSameAuthor, extractFacts, parseAuthor, parseYears, SITES };

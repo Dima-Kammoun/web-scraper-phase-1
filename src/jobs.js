@@ -1,6 +1,7 @@
 // What the worker does for each kind of job (task). Each function gets the job's data
 // and returns a short sentence for the worker's screen. Throwing an error = "this try failed",
 // and the queue tries again later (see src/queue.js).
+const crypto = require('crypto');
 const pool = require('./db');
 const config = require('./config');
 const { embed, chat } = require('./models');
@@ -104,12 +105,27 @@ async function extractDocument({ documentId }) {
 // and each value must be written in the description); rejected answers are logged, never saved.
 // A rejected answer does NOT fail the job: asking again would give the same answer (temperature 0).
 async function extractLlm({ documentId, version, description }) {
-  const raw = await chat(buildPrompt(description), { json: true });
+  // The notebook (extraction_cache) first: the same prompt + description is never sent to the AI twice.
+  const prompt = buildPrompt(description);
+  const hash = crypto.createHash('sha256').update(prompt).digest('hex');
+  const cached = await pool.query(`SELECT raw_answer FROM extraction_cache WHERE content_hash = $1 AND model = $2`, [hash, config.chatModel]);
+  let raw;
+  if (cached.rows.length) {
+    raw = cached.rows[0].raw_answer;
+  } else {
+    raw = await chat(prompt, { json: true });
+    await pool.query(`INSERT INTO extraction_cache (content_hash, model, raw_answer) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [
+      hash,
+      config.chatModel,
+      raw,
+    ]);
+  }
   const { facts, rejected } = checkAnswer(raw, description);
-  if (rejected.length) logRejected({ documentId, version, reasons: rejected, raw });
+  if (rejected.length && !cached.rows.length) logRejected({ documentId, version, reasons: rejected, raw });
   const saved = await saveLlmFacts(documentId, version, facts, description);
   const found = facts.map((f) => `${f.kind}="${f.name}"`).join(', ') || 'nothing';
-  return `page ${documentId} v${version}: AI found ${found}, saved ${saved}${rejected.length ? `, REJECTED: ${rejected.join('; ')}` : ''}`;
+  const from = cached.rows.length ? ' (from cache, AI not asked)' : '';
+  return `page ${documentId} v${version}: AI found ${found}, saved ${saved}${from}${rejected.length ? `, REJECTED: ${rejected.join('; ')}` : ''}`;
 }
 
 module.exports = {
