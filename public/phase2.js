@@ -84,7 +84,9 @@ async function showAsk(params, alive) {
   });
   view.querySelector('.branches').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-site]');
-    if (btn) location.hash = hashWith('ask', { q, site: btn.dataset.site });
+    // Use what is in the box now, so a question typed but not sent yet is not lost.
+    const text = document.getElementById('question').value.trim();
+    if (btn) location.hash = hashWith('ask', { q: text, site: btn.dataset.site });
   });
   if (!q) return;
 

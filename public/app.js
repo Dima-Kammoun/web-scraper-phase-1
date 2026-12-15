@@ -356,7 +356,8 @@ async function showSearch(params, alive) {
   });
   view.querySelector('.branches').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-site]');
-    if (btn) location.hash = hashWith('search', { q, site: btn.dataset.site });
+    // Use what is in the box now, so words typed but not searched yet are not lost.
+    if (btn) location.hash = hashWith('search', { q: document.getElementById('q').value.trim(), site: btn.dataset.site });
   });
 
   const results = document.getElementById('results');
