@@ -261,6 +261,15 @@ npm start            # window 2: API + web UI on http://localhost:3000
 
 That is all: open <http://localhost:3000>, log in, and use **Ask** and **Records**.
 
+**Which password?** You choose your own: no password from the author is needed. Log in with the passwords you wrote
+in `.env` before running `npm run db:setup`:
+
+- `admin` (`ADMIN_PASSWORD`): everything, including starting crawls and retrying failed pages
+- `viewer` (`VIEWER_PASSWORD`): reading, searching and asking questions
+
+To change a password later: `npm run user -- add <name> <new password> <admin|viewer>` (editing `.env` alone does not
+change an account that already exists).
+
 ### The two modes of meaning search (chosen automatically)
 
 Every embedding is saved in PostgreSQL (`embedding_cache`, the content-hash cache). Qdrant is the vector database
