@@ -262,6 +262,8 @@ module.exports = {
               status: { type: 'string' },
               database: { type: 'string' },
               runningCrawl: { type: 'integer', nullable: true },
+              qdrant: { type: 'string', example: 'ok', description: '"ok" or "not running" (needed only for Ask and meaning search)' },
+              ollama: { type: 'string', example: 'ok', description: '"ok" or "not running" (the AI models, needed only for Phase 2)' },
               activeWorkers: { type: 'integer', description: '1 while a crawl runs (single process), else 0' },
               queueLength: { type: 'integer', description: 'Pages still waiting in the running crawl' },
             },

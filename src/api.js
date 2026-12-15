@@ -91,9 +91,17 @@ function createApp() {
       const {
         rows: [{ queued }],
       } = await pool.query(`SELECT count(*)::int AS queued FROM pages WHERE crawl_id = $1 AND status = 'queued'`, [crawlId]);
+      // Phase 2 services: only needed for Ask and meaning search, so they do not change "status".
+      const answers = (url) =>
+        fetch(url, { signal: AbortSignal.timeout(1500) })
+          .then((r) => (r.ok ? 'ok' : `error ${r.status}`))
+          .catch(() => 'not running');
+      const [qdrant, ollama] = await Promise.all([answers(config.qdrantUrl), answers(config.ollamaUrl)]);
       res.json({
         status: 'ok',
         database: 'ok',
+        qdrant,
+        ollama,
         runningCrawl: crawlId,
         activeWorkers: crawlId ? 1 : 0,
         queueLength: crawlId ? queued : 0,

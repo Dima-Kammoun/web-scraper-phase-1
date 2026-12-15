@@ -78,11 +78,18 @@ async function runJobAndWait(name, data, { timeoutMs = 60000 } = {}) {
     const [job] = await q.findJobs(name, { id });
     if (job && job.state === 'completed') return job.output;
     if (job && (job.state === 'failed' || job.state === 'cancelled')) {
-      throw new Error(`The worker could not do "${name}": ${JSON.stringify(job.output).slice(0, 200)}`);
+      const err = new Error(
+        `The worker could not do "${name}": ${JSON.stringify(job.output).slice(0, 200)}. ` +
+          'Is Ollama running with both models? See "Running Phase 2" in the README.'
+      );
+      err.status = 503; // a service we need is not available right now
+      throw err;
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new Error(`No answer from the worker for "${name}" after ${timeoutMs / 1000} s. Is "npm run worker" running?`);
+  const err = new Error(`No answer from the worker for "${name}" after ${timeoutMs / 1000} s. Is "npm run worker" running?`);
+  err.status = 503;
+  throw err;
 }
 
 async function closeQueue() {

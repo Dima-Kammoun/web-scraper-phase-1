@@ -32,7 +32,7 @@ async function keywordSearch(q, { site, mode, limit }) {
 // then Qdrant finds the closest pieces.
 async function vectorSearch(q, { site, mode, limit }) {
   const { vector } = await runJobAndWait('embed-query', { text: q });
-  return searchVectors(vector, { site, mode, limit });
+  return searchVectors(vector, { site, mode, limit }); // uses PostgreSQL's copies if Qdrant is not running
 }
 
 // Mixes the two lists with RRF. Each list: [{ chunkId, score }] best first.

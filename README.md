@@ -30,6 +30,8 @@ Theme: **book catalogs**. The three sites share titles and authors, so Phase 2 c
 ## Quick start
 
 You need **Node.js 20+** and **PostgreSQL 14+** running locally.
+For the Phase 2 **Ask** page you also need **Ollama** (the AI models). **Qdrant is optional.**
+To try Phase 2 with all data already loaded, follow [Running Phase 2 (guide for the evaluator)](#running-phase-2-guide-for-the-evaluator).
 
 ```bash
 npm install
@@ -218,18 +220,82 @@ BeautifulSoup + FastAPI) would work just as well, but would mean two languages o
 - At most one request per second per site, or the site's `Crawl-delay` if longer (The Online Books Page asks for 5 s).
 - No logins, paywalls or CAPTCHAs are crawled, and no bot-detection is bypassed.
 
+## Running Phase 2 (guide for the evaluator)
+
+The fastest way to try everything is to load the database dump: no crawling and no AI indexing needed.
+
+### What you need
+
+| Program | Needed for | Required? |
+|---|---|---|
+| Node.js 20+ and PostgreSQL 14+ | everything | **yes** |
+| [Ollama](https://ollama.com/download) with 2 models | the Ask page, `/ask`, `/search/hybrid` (the AI writes answers and turns the question into a vector) | **yes, for Phase 2 answers** |
+| Qdrant (vector database) | faster meaning search on very large data | **no, optional** (see the two modes below) |
+
+Ollama is free and local (no account, no API key, cost $0). After installing it, download the two models once
+(about 2.3 GB):
+
+```bash
+ollama pull nomic-embed-text   # makes the embeddings (768 numbers per piece)
+ollama pull llama3.2:3b        # writes the answers and extracts place/period
+```
+
+Check: <http://localhost:11434> says "Ollama is running".
+
+### Steps (5 commands)
+
+```bash
+npm install
+cp .env.example .env                                     # then edit .env: database password, JWT secret, two account passwords
+npm run db:create                                        # creates the empty "scraper" database
+pg_restore --no-owner -d "<DATABASE_URL>" db/dump/scraper.dump   # loads all data (use the DATABASE_URL from .env)
+npm run db:setup                                         # creates the admin and viewer accounts from .env
+```
+
+Then, in two windows:
+
+```bash
+npm run worker       # window 1: does all AI work (questions, answers, new pages)
+npm start            # window 2: API + web UI on http://localhost:3000
+```
+
+That is all: open <http://localhost:3000>, log in, and use **Ask** and **Records**.
+
+### The two modes of meaning search (chosen automatically)
+
+Every embedding is saved in PostgreSQL (`embedding_cache`, the content-hash cache). Qdrant is the vector database
+we use for fast search; it holds a copy of the same vectors.
+
+| | **Mode 1: without Qdrant** (default for the evaluator) | **Mode 2: with Qdrant** |
+|---|---|---|
+| When | Qdrant is not running (or is empty) | Qdrant is running at `QDRANT_URL` (default `http://localhost:6333`) |
+| How meaning search works | the code compares the question with every active piece's vector from PostgreSQL (exact search) | Qdrant finds the closest vectors (fast index) |
+| Extra setup | none | start Qdrant, then run `npm run embed-all` once to copy the vectors in (no AI work: they come from the cache) |
+| Results | **identical**: tested on all 30 evaluation questions in both chunking modes (60 searches), same top 10 in the same order; the evaluation scores are the same | |
+
+Nothing has to be switched: on every search the code tries Qdrant and, if it does not answer, uses PostgreSQL.
+The server prints once: `Qdrant is not running (or empty): meaning search uses the fingerprints saved in PostgreSQL.`
+<http://localhost:3000/health> shows which services answer, for example
+`{"status":"ok","database":"ok","qdrant":"not running","ollama":"ok", ...}`.
+
+Mode 1 compares the question with every piece (about 4,900 here, under a second). Qdrant's index is the better
+choice when there are millions of pieces; that is why it is the project's vector store (see report, section 10).
+
+**To use Mode 2 (optional):** download `qdrant-x86_64-pc-windows-msvc.zip` from
+<https://github.com/qdrant/qdrant/releases> (tested with v1.20.3), unzip it and run `qdrant.exe`
+(or with Docker: `docker run -p 6333:6333 qdrant/qdrant`). Then run `npm run embed-all` once; it fills Qdrant from
+the cache and also catches up on pages that changed while Qdrant was not running.
+
+### What works without Ollama
+
+Login, crawling, the catalog, keyword search, the Records browser (`/entities`), the merge check and `npm test`.
+
 ## Database dump
 
 `db/dump/scraper.dump` is a compressed PostgreSQL dump (`npm run db:dump`) of every table: crawled pages, documents and
 versions, chunks, the embedding and LLM caches, and the 5 Track 2 tables. Left out on purpose: the **data** of `users`
-(password hashes) and the `pgboss` queue history. To restore into an empty database:
-
-```bash
-pg_restore --no-owner -d "<DATABASE_URL>" db/dump/scraper.dump
-npm run db:setup     # creates the admin and viewer accounts from .env
-npm run worker       # (own window) pg-boss creates its queue tables
-npm run embed-all    # refills Qdrant from embedding_cache: no model calls needed
-```
+(password hashes) and the `pgboss` queue history (the worker creates its queue tables when it starts).
+How to load it: see [Steps](#steps-5-commands) above.
 
 ## Tests
 

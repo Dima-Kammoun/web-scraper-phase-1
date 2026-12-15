@@ -462,6 +462,12 @@ because precise retrieval matters most for citations, and the extra chunks cost 
       active) that it can filter on. <b>Alternative: pgvector</b>, which would keep vectors inside PostgreSQL and allow one SQL
       join — but it has no Windows build for my PostgreSQL 19, while Qdrant runs as one local program and has an official
       JavaScript client. Chunk text and metadata stay in PostgreSQL; Qdrant only holds what it needs to search.</li>
+  <li><b>Without Qdrant</b>: every vector is also kept in PostgreSQL (the content-hash cache), so when Qdrant does not answer,
+      meaning search automatically compares the question with every active chunk's vector there (exact search). On all 30
+      evaluation questions in both chunking modes (60 searches) it returned the same top 10 in the same order as Qdrant,
+      and the evaluation scores were identical. An evaluator therefore only needs PostgreSQL and Ollama; Qdrant stays the
+      choice for larger data, where its index is much faster than checking every chunk. <code>npm run embed-all</code> brings
+      Qdrant up to date after a period without it.</li>
   <li><b>Hybrid search</b> (<code>GET /search/hybrid</code>): the Phase 1 keyword index (<code>tsvector</code> on the chunks, heading
       weighted higher) and Qdrant each return their top 40; they are merged with <b>reciprocal rank fusion</b>
       (score = Σ 1/(60 + rank)). An optional <code>site</code> filter applies to both lists. The response shows the keyword rank,

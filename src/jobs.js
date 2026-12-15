@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const pool = require('./db');
 const config = require('./config');
 const { embed, chat } = require('./models');
-const { saveVector, deactivateDocument } = require('./vectorStore');
+const { saveVector, deactivateDocument, qdrantIsDown } = require('./vectorStore');
 const { saveChunks } = require('./chunkStore');
 const { addJob, addJobs } = require('./queue');
 const { saveFacts, saveLlmFacts } = require('./entityStore');
@@ -72,7 +72,14 @@ async function embedChunk({ chunkId }) {
   }
 
   // 3. Store it in Qdrant and mark the piece as done.
-  await saveVector(chunk, vector);
+  //    No Qdrant? The fingerprint is already safe in PostgreSQL and meaning search uses it from there.
+  //    embedded_at stays empty, so "npm run embed-all" copies it into Qdrant once Qdrant runs.
+  try {
+    await saveVector(chunk, vector);
+  } catch (err) {
+    if (!qdrantIsDown(err)) throw err;
+    return `piece ${chunk.id} (${chunk.mode}) -> ${source}, saved in PostgreSQL only (Qdrant not running)`;
+  }
   await pool.query(`UPDATE chunks SET embedded_at = now() WHERE id = $1`, [chunk.id]);
   return `piece ${chunk.id} (${chunk.mode}) ${chunk.heading_path.slice(0, 60)} -> ${source}`;
 }
