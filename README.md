@@ -17,7 +17,7 @@ Theme: **book catalogs**. The three sites share titles and authors, so Phase 2 c
 
 | What | Where |
 |---|---|
-| Report (Phase 1 + Phase 2 sections 8–14) | [docs/report.html](docs/report.html) → `docs/report.pdf` (print with Edge/Chrome) |
+| Report (Phase 1 + Phase 2 sections 8–14) | [docs/report.pdf](docs/report.pdf) |
 | Track 2 schema | [docs/track2-schema.md](docs/track2-schema.md), migrations in [db/migrations/](db/migrations/) |
 | Evaluation: 30 questions, results | [eval/questions.json](eval/questions.json), [eval/RESULTS.md](eval/RESULTS.md), `eval/results-*.json` |
 | Merge check (20 merges) | [eval/merge-check.md](eval/merge-check.md) |

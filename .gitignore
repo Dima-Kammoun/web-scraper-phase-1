@@ -2,9 +2,11 @@ node_modules/
 .env
 .vscode/
 *.pdf
+!docs/report.pdf
 logs/
 
 # Personal notes (kept on this laptop only)
 LEARNING.md
 docs/video-plan.md
 docs/test-plan.md
+docs/report.html
