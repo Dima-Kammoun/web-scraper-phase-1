@@ -1,6 +1,6 @@
 # Track 2 — Structured extraction: the schema
 
-Files: [001_track2_tables.sql](../db/migrations/001_track2_tables.sql), [002_author_aliases.sql](../db/migrations/002_author_aliases.sql), [003_extraction_cache.sql](../db/migrations/003_extraction_cache.sql) · run with `npm run migrate`.
+Files: [001_track2_tables.sql](migrations/001_track2_tables.sql), [002_author_aliases.sql](migrations/002_author_aliases.sql), [003_extraction_cache.sql](migrations/003_extraction_cache.sql) · run with `npm run migrate`.
 
 Five tables turn book **pages** into clean **records**: each book and each author exists **once**, even when it
 appears on several sites, and every fact remembers the page it was read from.

@@ -18,7 +18,7 @@ Theme: **book catalogs**. The three sites share titles and authors, so Phase 2 c
 | What | Where |
 |---|---|
 | Report (Phase 1 + Phase 2 sections 8–14) | [docs/report.pdf](docs/report.pdf) |
-| Track 2 schema | [docs/track2-schema.md](docs/track2-schema.md), migrations in [db/migrations/](db/migrations/) |
+| Track 2 schema | [db/track2-schema.md](db/track2-schema.md), migrations in [db/migrations/](db/migrations/) |
 | Evaluation: 30 questions, results | [eval/questions.json](eval/questions.json), [eval/RESULTS.md](eval/RESULTS.md), `eval/results-*.json` |
 | Merge check (20 merges) | [eval/merge-check.md](eval/merge-check.md) |
 | Prompt templates | [prompts/answer.txt](prompts/answer.txt), [prompts/extract.txt](prompts/extract.txt) |
@@ -102,7 +102,7 @@ How the tables are filled:
 5. **Updates**: when the crawler stores a new page version, `chunk-document` also queues `extract-document`; that
    page's rows from older versions are deleted, then books/authors no page supports any more are deleted.
 
-Table design: [docs/track2-schema.md](docs/track2-schema.md).
+Table design: [db/track2-schema.md](db/track2-schema.md).
 
 Web UI (Phase 2, [public/phase2.js](public/phase2.js)):
 - **Ask** (`#/ask`): question box, optional site filter; the answer has numbered citations `[1]` that open the
